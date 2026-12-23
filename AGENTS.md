@@ -1,4 +1,4 @@
-# AGENTS.md — Functional Programming Guidelines
+# AGENTS.md — Coding & Architecture Guidelines
 
 Favour a functional programming style when writing or modifying Python and JavaScript code in this project. Prefer patterns that improve clarity and reliability. When a simpler or more idiomatic approach is clearer, use it and note the trade-off in a comment. When in doubt between a clever functional pattern and a readable one, always choose the readable one.
 
@@ -35,7 +35,7 @@ for x in numbers:
 
 ### Write pure functions
 
-A function must take explicit inputs and return a value. It must not modify its arguments or anything outside its own scope.
+A function must take explicit inputs and return a value. It must not modify its arguments or anything outside its own scope. For randomness, pass an explicit `random.Random` instance rather than calling module-level `random.*` functions so logic stays deterministic and testable.
 
 ```python
 # Preferred — pure, no side effects
@@ -209,7 +209,7 @@ const doubleEvens = numbers => numbers.filter(isEven).map(double);
 
 ### Keep side effects out of logic functions
 
-Do not modify arguments, write to the DOM, or call APIs inside functions that transform data. Isolate side effects at the edges of the application. In React, use `useEffect` as the designated place for side effects such as data fetching, subscriptions, and DOM updates.
+Do not modify arguments, write to the DOM, or call APIs inside functions that transform data. Isolate side effects—such as DOM/SVG updates, event listeners, `fetch` calls, and `localStorage`—at the edges of the application.
 
 ```js
 // Preferred — pure transformation
@@ -340,6 +340,67 @@ Functional purity is a guide, not an absolute rule. The following are acceptable
 - **I/O operations** (file reads, HTTP requests, database queries) — isolate at the boundary of the application.
 - **Logging** — acceptable as a controlled side effect.
 - **Performance-critical loops** — if a functional approach is a measurable bottleneck, an imperative alternative is acceptable with a comment explaining why.
-- **Framework conventions** — Flask's request-scoped globals (`g`, `current_app`, `request`) are framework-provided and should be used as intended, even though they represent shared mutable state. In React, local component state via `useState` and `useReducer` is idiomatic and should be used as intended.
+- **Framework & browser boundaries** — FastAPI route handlers, dependency injection, and request/response boundaries handle I/O and orchestration; keep them thin and delegate logic to pure functions. In Vanilla JS, DOM/SVG rendering (`lit-html`), reactive stores (`nanostores`), event listeners, `localStorage`, and local UI interaction state (such as pan/zoom or active selections) are expected at the UI boundary.
 
 When deviating from these guidelines, add a brief comment explaining why.
+
+---
+
+## Web Stack Guidelines — The FastAPI Nano Stack
+
+For web applications, default to **FastAPI (Python)** for the backend and **Vanilla HTML/CSS/JS** with a minimal set of lightweight libraries (the "nano stack") for the frontend. Avoid heavy JS frameworks (React, Angular, Vue) unless explicitly requested.
+
+### Project Structure
+
+```text
+project/
+├── backend/                # (or api/ + engine/ for domain-heavy apps)
+│   ├── main.py             # FastAPI app, router registration, static mount
+│   ├── routers/            # Thin APIRouter modules (all prefixed with /api/)
+│   ├── models/             # Pydantic request/response schemas
+│   ├── services/           # Pure business logic (never inside route handlers)
+│   └── dependencies.py     # Shared FastAPI Depends() helpers
+├── frontend/
+│   ├── index.html          # Single entry point
+│   ├── css/
+│   └── js/
+│       ├── app.js          # App bootstrap (and router if multi-view)
+│       ├── api.js          # All HTTP/fetch calls live here
+│       ├── store.js        # Shared client state (nanostores)
+│       └── views/          # Pure view/render modules
+├── tests/                  # pytest suite for backend & domain logic
+└── package.json            # Optional dev tooling (ESLint, Prettier)
+```
+
+### FastAPI Conventions
+
+- **Prefix all API routes with `/api/`** so API routes and frontend routes never collide.
+- **Define Pydantic models** for all request and response payloads — validation and `/docs` (OpenAPI) come free.
+- **Keep route handlers thin:** put business logic in `services/` (or a pure domain package) and use `Depends()` for auth, DB sessions, and shared concerns.
+- **Async rules:**
+  - Use `async def` for I/O-bound routes, and only call async-compatible libraries inside them (e.g. `httpx`, `asyncpg`, `aiosqlite`) so the event loop is never blocked.
+  - Use plain `def` for CPU-bound routes — FastAPI runs them in a thread pool automatically.
+- **Serverless compatibility:** when deploying to serverless hosts (e.g. Vercel), keep handlers stateless (do not rely on in-memory Python globals persisting across requests).
+- **Serving static files:** locally, FastAPI serves `frontend/` via `StaticFiles`. For multi-route SPAs served by FastAPI, register a catch-all `/{full_path:path}` route *last* so deep links return `index.html`. On hosts like Vercel, let the CDN serve `frontend/` directly and route `/api/*` to FastAPI.
+
+### Frontend & Nano Stack Libraries
+
+Use native ES modules (`<script type="module">`) with a `<script type="importmap">` in `index.html`—no bundler or build step required. Only include the libraries a project actually needs:
+
+| Concern | Library | When to use |
+|---|---|---|
+| **DOM & SVG Templating** | `lit-html` (`html`, `svg`, `render`) | Default for rendering UI and inline SVGs. XSS-safe by default; surgically updates only changed nodes. |
+| **State Management** | `nanostores` (`atom`, `map`, `computed`) | Default single source of truth for client state and derived values. Unsubscribe on teardown. |
+| **Data Fetching** | `ky` (or thin `fetch()` wrapper in `api.js`) | Centralise all API calls in `api.js`. Use `ky` when retries, hooks, or global 401 handling are helpful. |
+| **Client-Side Routing** | `universal-router` (History API) | Multi-view SPAs with URL routes (`data-link`, `popstate`). Skip for single-screen apps. |
+| **Lifecycle / Event Bus** | `mitt` | Coordinating `view:unmount` cleanup across routed views. Skip when `nanostores` subscriptions suffice. |
+
+### Frontend Best Practices
+
+- **Pure render functions:** views and components take state/data in and return `lit-html` templates (`html\`...\`` / `svg\`...\``).
+- **Never use raw `innerHTML` with untrusted data:** use `lit-html` or `textContent` to prevent XSS.
+- **Centralise all HTTP calls in `api.js`:** never scatter `fetch()` calls across views. Handle `204 No Content`, global auth errors (`401`), and `credentials: 'same-origin'` in one place.
+- **Handle all three async states** in views that fetch data: **loading**, **success**, and **error** (with retry/feedback).
+- **Clean up view resources:** return teardown/unsubscribe functions for timers, listeners, and store subscriptions when switching views.
+- **Auth tokens:** store session/auth tokens in `httpOnly` cookies rather than `localStorage`.
+- **Lazy-load large routes:** use dynamic `import()` for route views in multi-page SPAs so the browser only fetches what it needs.
