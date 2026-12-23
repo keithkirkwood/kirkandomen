@@ -1,0 +1,49 @@
+line-length = 88
+target-version = "py314"
+
+[lint]
+select = [
+    "A",      # flake8-builtins
+    "B",      # flake8-bugbear
+    "C",      # mccabe (C90), flake8-comprehensions (C4)
+    "E",      # pycodestyle errors
+    "F",      # Pyflakes
+    "G",      # flake8-logging-format
+    "I",      # isort
+    "N",      # pep8-naming
+    "Q",      # flake8-quotes
+    "S",      # flake8-bandit
+    "T",      # flake8-debugger (T10), flake8-print (T20)
+    "ARG",    # flake8-unused-arguments
+    "BLE",    # flake8-blind-except
+    "COM",    # flake8-commas
+    "D101",   # pydocstyle: undocumented-public-class
+    "D102",   # pydocstyle: undocumented-public-method
+    "D103",   # pydocstyle: undocumented-public-function
+    "D104",   # pydocstyle: undocumented-public-package
+    "D106",   # pydocstyle: undocumented-public-nested-class
+    "D107",   # pydocstyle: undocumented-public-init
+    "FBT",    # flake8-boolean-trap
+    "FLY",    # flynt
+    "ICN",    # flake8-import-conventions
+    "LOG",    # flake8-logging
+    "PERF",   # Perflint
+    "PIE",    # flake8-pie
+    "PTH",    # flake8-use-pathlib
+    "PT",     # flake8-pytest-style
+    "RET",    # flake8-return
+    "RSE",    # flake8-raise
+    "RUF",    # Ruff-specific rules
+    "SIM",    # flake8-simplify
+    "SLF",    # flake8-self
+    "TID",    # flake8-tidy-imports
+    "YTT",    # flake8-2020
+]
+
+[lint.per-file-ignores]
+"tests/**/*.py" = [
+    "S101",   # allow assert in pytest tests
+    "D",      # don't require docstrings on test classes/functions
+    "SLF001", # allow testing private members
+    "ARG",    # allow unused fixture arguments
+]
