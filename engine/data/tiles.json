@@ -1,0 +1,307 @@
+{
+    "edition": "Carcassonne 1st Edition (BaseGame_C1 + River1_C1)",
+    "edge_legend": {
+        "C": "city",
+        "F": "field",
+        "R": "road",
+        "V": "river"
+    },
+    "river_tiles": [
+        {
+            "tile_id": "river_spring",
+            "name": "River Spring",
+            "role": "spring",
+            "edges": "FFVF",
+            "river_segments": [["S", "CENTER"]]
+        },
+        {
+            "tile_id": "river_lake",
+            "name": "River Lake",
+            "role": "lake",
+            "edges": "VFFF",
+            "river_segments": [["N", "CENTER"]]
+        },
+        {
+            "tile_id": "river_straight_1",
+            "name": "River Straight",
+            "role": "middle",
+            "edges": "VFVF",
+            "river_segments": [["N", "S"]]
+        },
+        {
+            "tile_id": "river_straight_2",
+            "name": "River Straight",
+            "role": "middle",
+            "edges": "VFVF",
+            "river_segments": [["N", "S"]]
+        },
+        {
+            "tile_id": "river_curve_1",
+            "name": "River Curve",
+            "role": "middle",
+            "edges": "VVFF",
+            "river_segments": [["N", "E"]]
+        },
+        {
+            "tile_id": "river_curve_2",
+            "name": "River Curve",
+            "role": "middle",
+            "edges": "VVFF",
+            "river_segments": [["N", "E"]]
+        },
+        {
+            "tile_id": "river_road_bridge",
+            "name": "River with Road Bridge",
+            "role": "middle",
+            "edges": "VRVR",
+            "has_printed_bridge": true,
+            "road_segments": [["E", "W"]],
+            "river_segments": [["N", "S"]]
+        },
+        {
+            "tile_id": "river_monastery_bridge",
+            "name": "River with Monastery & Road Bridge",
+            "role": "middle",
+            "edges": "VRVF",
+            "has_printed_bridge": true,
+            "monastery": true,
+            "road_segments": [["E", "CENTER"]],
+            "river_segments": [["N", "S"]]
+        },
+        {
+            "tile_id": "river_city_road_bridge",
+            "name": "River with City & Road Bridge",
+            "role": "middle",
+            "edges": "VCVR",
+            "has_printed_bridge": true,
+            "city_groups": [["E"]],
+            "road_segments": [["W", "CENTER"]],
+            "river_segments": [["N", "S"]]
+        },
+        {
+            "tile_id": "river_double_city",
+            "name": "River with Twin Cities",
+            "role": "middle",
+            "edges": "VCVC",
+            "city_groups": [["E"], ["W"]],
+            "river_segments": [["N", "S"]]
+        },
+        {
+            "tile_id": "river_curve_city",
+            "name": "River Curve with City",
+            "role": "middle",
+            "edges": "VVCC",
+            "city_groups": [["S", "W"]],
+            "river_segments": [["N", "E"]]
+        },
+        {
+            "tile_id": "river_curve_road",
+            "name": "River Curve with Road",
+            "role": "middle",
+            "edges": "VVRR",
+            "road_segments": [["S", "W"]],
+            "river_segments": [["N", "E"]]
+        }
+    ],
+    "base_tiles": [
+        {
+            "tile_id": "base_a",
+            "name": "Monastery with Road",
+            "edges": "FFRF",
+            "qty": 2,
+            "monastery": true,
+            "road_segments": [["S", "CENTER"]]
+        },
+        {
+            "tile_id": "base_b",
+            "name": "Monastery",
+            "edges": "FFFF",
+            "qty": 4,
+            "monastery": true
+        },
+        {
+            "tile_id": "base_c",
+            "name": "Full City (Pennant)",
+            "edges": "CCCC",
+            "qty": 1,
+            "pennant": true,
+            "city_groups": [["N", "E", "S", "W"]]
+        },
+        {
+            "tile_id": "base_d",
+            "name": "City & Straight Road",
+            "edges": "RCRF",
+            "qty": 4,
+            "city_groups": [["E"]],
+            "road_segments": [["N", "S"]]
+        },
+        {
+            "tile_id": "base_e",
+            "name": "City Cap",
+            "edges": "CFFF",
+            "qty": 5,
+            "city_groups": [["N"]]
+        },
+        {
+            "tile_id": "base_f",
+            "name": "City Bridge (Pennant)",
+            "edges": "FCFC",
+            "qty": 2,
+            "pennant": true,
+            "city_groups": [["E", "W"]]
+        },
+        {
+            "tile_id": "base_g",
+            "name": "City Bridge",
+            "edges": "FCFC",
+            "qty": 1,
+            "city_groups": [["E", "W"]]
+        },
+        {
+            "tile_id": "base_h",
+            "name": "Twin City Caps",
+            "edges": "FCFC",
+            "qty": 3,
+            "city_groups": [["E"], ["W"]]
+        },
+        {
+            "tile_id": "base_i",
+            "name": "Adjacent City Caps",
+            "edges": "FCCF",
+            "qty": 2,
+            "city_groups": [["E"], ["S"]]
+        },
+        {
+            "tile_id": "base_j",
+            "name": "City & Right Road Bend",
+            "edges": "CRRF",
+            "qty": 3,
+            "city_groups": [["N"]],
+            "road_segments": [["E", "S"]]
+        },
+        {
+            "tile_id": "base_k",
+            "name": "City & Left Road Bend",
+            "edges": "CFRR",
+            "qty": 3,
+            "city_groups": [["N"]],
+            "road_segments": [["S", "W"]]
+        },
+        {
+            "tile_id": "base_l",
+            "name": "City & Crossroads",
+            "edges": "CRRR",
+            "qty": 3,
+            "crossroads": true,
+            "city_groups": [["N"]],
+            "road_segments": [
+                ["E", "CENTER"],
+                ["S", "CENTER"],
+                ["W", "CENTER"]
+            ]
+        },
+        {
+            "tile_id": "base_m",
+            "name": "Corner City (Pennant)",
+            "edges": "CFFC",
+            "qty": 2,
+            "pennant": true,
+            "city_groups": [["N", "W"]]
+        },
+        {
+            "tile_id": "base_n",
+            "name": "Corner City",
+            "edges": "CFFC",
+            "qty": 3,
+            "city_groups": [["N", "W"]]
+        },
+        {
+            "tile_id": "base_o",
+            "name": "Corner City & Road (Pennant)",
+            "edges": "CRRC",
+            "qty": 2,
+            "pennant": true,
+            "city_groups": [["N", "W"]],
+            "road_segments": [["E", "S"]]
+        },
+        {
+            "tile_id": "base_p",
+            "name": "Corner City & Road",
+            "edges": "CRRC",
+            "qty": 3,
+            "city_groups": [["N", "W"]],
+            "road_segments": [["E", "S"]]
+        },
+        {
+            "tile_id": "base_q",
+            "name": "Three-Sided City (Pennant)",
+            "edges": "CCFC",
+            "qty": 1,
+            "pennant": true,
+            "city_groups": [["N", "E", "W"]]
+        },
+        {
+            "tile_id": "base_r",
+            "name": "Three-Sided City",
+            "edges": "CCFC",
+            "qty": 3,
+            "city_groups": [["N", "E", "W"]]
+        },
+        {
+            "tile_id": "base_s",
+            "name": "Three-Sided City & Road (Pennant)",
+            "edges": "CCRC",
+            "qty": 2,
+            "pennant": true,
+            "city_groups": [["N", "E", "W"]],
+            "road_segments": [["S", "CENTER"]]
+        },
+        {
+            "tile_id": "base_t",
+            "name": "Three-Sided City & Road",
+            "edges": "CCRC",
+            "qty": 1,
+            "city_groups": [["N", "E", "W"]],
+            "road_segments": [["S", "CENTER"]]
+        },
+        {
+            "tile_id": "base_u",
+            "name": "Straight Road",
+            "edges": "RFRF",
+            "qty": 8,
+            "road_segments": [["N", "S"]]
+        },
+        {
+            "tile_id": "base_v",
+            "name": "Curved Road",
+            "edges": "FFRR",
+            "qty": 9,
+            "road_segments": [["S", "W"]]
+        },
+        {
+            "tile_id": "base_w",
+            "name": "T-Crossroads",
+            "edges": "FRRR",
+            "qty": 4,
+            "crossroads": true,
+            "road_segments": [
+                ["E", "CENTER"],
+                ["S", "CENTER"],
+                ["W", "CENTER"]
+            ]
+        },
+        {
+            "tile_id": "base_x",
+            "name": "Four-Way Crossroads",
+            "edges": "RRRR",
+            "qty": 1,
+            "crossroads": true,
+            "road_segments": [
+                ["N", "CENTER"],
+                ["E", "CENTER"],
+                ["S", "CENTER"],
+                ["W", "CENTER"]
+            ]
+        }
+    ]
+}

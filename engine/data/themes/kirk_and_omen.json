@@ -1,0 +1,106 @@
+{
+    "theme_id": "kirk_and_omen",
+    "title": "Kirk & Omen",
+    "terms": {
+        "river": "The Burn",
+        "river_spring": "Wellspring",
+        "river_lake": "Loch",
+        "tile_offer": "Horizon",
+        "tile_stack": "Outlands Stack",
+        "tile_stack_short": "Stack",
+        "objective_display": "Loch Display",
+        "objective_unit": "Host",
+        "objective_unit_full": "Mirk Host",
+        "objective_sealed": "Sealed",
+        "objective_sealed_tooltip": "Sealed Mirk Host token (face-down)",
+        "encounter": "Omen",
+        "encounters_plural": "Omens",
+        "robber": "Mirk Wraith",
+        "home_tile": "Hall",
+        "home_tiles_plural": "Halls",
+        "settlement": "Bothy",
+        "hex_city": "Warding Cairn",
+        "hex": "Holding",
+        "hexes_plural": "Holdings",
+        "dev_card": "Charm",
+        "dev_cards_plural": "Charms",
+        "players_section": "Players & Halls",
+        "reserve_label": "Reserve",
+        "newest_slot": "Newest",
+        "middle_slot": "Middle",
+        "oldest_slot": "Oldest",
+        "spawns_encounter_prefix": "Spawns"
+    },
+    "vp_cards": {
+        "chapel": {
+            "role": "Infirmarer",
+            "home": "Kirk"
+        },
+        "library": {
+            "role": "Chronicler",
+            "home": "Cloister"
+        },
+        "market": {
+            "role": "Burgess",
+            "home": "Mercat Cross"
+        },
+        "university": {
+            "role": "Scholar",
+            "home": "College"
+        },
+        "great_hall": {
+            "role": "Warden",
+            "home": "Peel Tower"
+        }
+    },
+    "hexes": {
+        "mountains": "Crags",
+        "fields": "Carses",
+        "forest": "Glens",
+        "pasture": "Crofts",
+        "hills": "Braes"
+    },
+    "resources": {
+        "lumber": "Wood",
+        "brick": "Brick",
+        "wool": "Sheep",
+        "grain": "Wheat",
+        "ore": "Ore"
+    },
+    "dev_cards": {
+        "knight": "Sain",
+        "road_building": "Fleet",
+        "year_of_plenty": "Fouth",
+        "monopoly": "Bield"
+    },
+    "encounter_triggers": {
+        "pennant": "Pennant",
+        "crossroads": "Crossroads",
+        "monastery": "Monastery"
+    },
+    "difficulty_knobs": {
+        "easy_mode": "Easy Mode (Host +2 per card)",
+        "extra_objective_token": "Extra Mirk Host token",
+        "small_tile_stack": "Smaller Outlands Stack (-6)",
+        "tight_hand_limit": "Tight hand limit (6 / Burgess 8)",
+        "starting_dev_card": "Start with 1 Charm",
+        "faster_clock": "Faster Clock (discard 2/round)"
+    },
+    "palette": {
+        "players": {
+            "red": "#c8463e",
+            "blue": "#3b7ec2",
+            "yellow": "#d9a938",
+            "green": "#4b9e63"
+        },
+        "field_land": "#5c7c4a",
+        "field_river": "#496953",
+        "river_outer": "#1d496a",
+        "river_main": "#2f6f9f",
+        "river_highlight": "#5aa3d6",
+        "city_fill": "#b8905e",
+        "city_stroke": "#5b4328",
+        "road_fill": "#dbc99f",
+        "road_stroke": "#6d5c3e"
+    }
+}
