@@ -354,14 +354,6 @@ const renderRobberMarker = () => svg`
     </g>
 `;
 
-/**
- * Render unrotated overlays (badges, homes, tokens, robber, meeples) on a tile.
- * @param {object} placedTile - Placed tile state object.
- * @param {Array<object>} playersOnTile - Player states currently on this tile.
- * @param {boolean} hasRobber - Whether the robber occupies this tile.
- * @param {object|null} theme - Active theme definition.
- * @returns {object} lit-html SVG template result.
- */
 const renderBridgeOverlay = () => svg`
     <g transform="translate(50 50)">
         <rect x="-24" y="-8" width="48" height="16" rx="2" fill="#8b6239" stroke="#3c2511" stroke-width="2" />
@@ -389,6 +381,14 @@ const renderSettlementMarker = (color, theme) => {
     `;
 };
 
+/**
+ * Render unrotated overlays (badges, homes, tokens, robber, meeples) on a tile.
+ * @param {object} placedTile Placed tile state object.
+ * @param {Array<object>} playersOnTile Player states currently on this tile.
+ * @param {boolean} hasRobber Whether the robber occupies this tile.
+ * @param {object|null} theme Active theme definition.
+ * @returns {object} lit-html SVG template result.
+ */
 export const renderTileOverlays = (placedTile, playersOnTile, hasRobber, theme) => svg`
     <g pointer-events="none">
         ${placedTile.has_bridge ? renderBridgeOverlay() : null}

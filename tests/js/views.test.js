@@ -379,4 +379,97 @@ describe("views", () => {
         moveSlot.dispatchEvent(new MouseEvent("click", { bubbles: true }));
         expect(onMovePlayer).toHaveBeenCalledWith(1, 0);
     });
+
+    it("renderSidebarView shows rolled round dice during exploration and allows claiming on player turns", () => {
+        const onAction = vi.fn();
+        const container = document.createElement("div");
+        const dice = [
+            { die_id: "die_1", value: 1, claimed_by: null },
+            { die_id: "die_2", value: 6, claimed_by: null },
+        ];
+        const robberRoll = {
+            die_value: 2,
+            action: "east",
+            from_coord: { x: 0, y: 0 },
+            to_coord: { x: 1, y: 0 },
+        };
+
+        render(
+            renderSidebarView({
+                game: {
+                    state: makeState({
+                        phase: "exploration",
+                        resource_dice: dice,
+                        last_robber_roll: robberRoll,
+                    }),
+                    legalPlacementsByOffer: [[], [], []],
+                    legalActions: { claimable_dice: [] },
+                    status: "success",
+                    error: null,
+                },
+                catalog,
+                theme,
+                ui: baseUi(),
+                onRetry: vi.fn(),
+                onSelectOffer: vi.fn(),
+                onRotate: vi.fn(),
+                onAction,
+                onUi: vi.fn(),
+                onToggleDiscard: vi.fn(),
+                onNewGame: vi.fn(),
+            }),
+            container,
+        );
+
+        expect(container.textContent).toContain("Claim 1 free die during your turn");
+        const previewDice = container.querySelectorAll(".die-chip");
+        expect(previewDice).toHaveLength(2);
+        expect(previewDice[0].disabled).toBe(true);
+
+        render(
+            renderSidebarView({
+                game: {
+                    state: makeState({
+                        phase: "player_turns",
+                        resource_dice: dice,
+                        last_robber_roll: robberRoll,
+                    }),
+                    legalPlacementsByOffer: [],
+                    legalActions: {
+                        moves: [],
+                        fast_travel: [],
+                        forage_options: [],
+                        can_channel: false,
+                        channel_yield: [],
+                        mend_hexes: [],
+                        recover_hexes: [],
+                        claimable_dice: ["die_1", "die_2"],
+                        trade_allies: [],
+                        can_end_turn: true,
+                        excess_resources: 0,
+                        excess_dev_cards: 0,
+                        resource_hand_limit: 7,
+                    },
+                    status: "success",
+                    error: null,
+                },
+                catalog,
+                theme,
+                ui: baseUi(),
+                onRetry: vi.fn(),
+                onSelectOffer: vi.fn(),
+                onRotate: vi.fn(),
+                onAction,
+                onUi: vi.fn(),
+                onToggleDiscard: vi.fn(),
+                onNewGame: vi.fn(),
+            }),
+            container,
+        );
+
+        const activeDice = container.querySelectorAll(".die-chip");
+        expect(activeDice[0].disabled).toBe(false);
+        activeDice[0].click();
+        expect(onAction).toHaveBeenCalledWith("claim_die", { die_id: "die_1" });
+    });
 });

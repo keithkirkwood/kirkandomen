@@ -80,20 +80,39 @@ const toSnapshot = (response) => ({
     legalActions: response.legal_actions ?? null,
 });
 
+/**
+ * Load a previously saved game snapshot from localStorage, if valid.
+ * @returns {object|null} Saved snapshot or null when unavailable/invalid.
+ */
 export const loadSavedGame = () => readSavedSnapshot();
 
+/**
+ * Store the tile catalog map in the `$catalog` atom.
+ * @param {Record<string, object>} tiles Tile definitions keyed by tile_id.
+ */
 export const setCatalog = (tiles) => {
     $catalog.set(tiles ?? {});
 };
 
+/**
+ * Store the active theme definition in the `$theme` atom.
+ * @param {object|null} theme Theme pack object or null.
+ */
 export const setTheme = (theme) => {
     $theme.set(theme ?? null);
 };
 
+/**
+ * Mark the `$game` store as loading while preserving existing state.
+ */
 export const setGameLoading = () => {
     $game.set({ ...$game.get(), status: "loading", error: null });
 };
 
+/**
+ * Record an error message in the `$game` store.
+ * @param {string} message Human-readable error message.
+ */
 export const setGameError = (message) => {
     $game.set({
         ...$game.get(),
@@ -102,6 +121,10 @@ export const setGameError = (message) => {
     });
 };
 
+/**
+ * Replace current game state with a new game response and reset UI/history.
+ * @param {object} response API response from `/api/game/new`.
+ */
 export const applyNewGameResponse = (response) => {
     const snapshot = toSnapshot(response);
     $history.set([]);
@@ -124,6 +147,10 @@ export const applyNewGameResponse = (response) => {
     writeSavedSnapshot(snapshot);
 };
 
+/**
+ * Push the current snapshot onto undo history and apply an action response.
+ * @param {object} response API response containing updated state and legal actions.
+ */
 export const applyMoveResponse = (response) => {
     const current = $game.get();
     if (current.state) {
@@ -152,6 +179,10 @@ export const applyMoveResponse = (response) => {
     writeSavedSnapshot(nextSnapshot);
 };
 
+/**
+ * Restore a saved game snapshot into the `$game` store.
+ * @param {object} snapshot Saved snapshot loaded from localStorage.
+ */
 export const restoreSavedGame = (snapshot) => {
     $history.set([]);
     $game.set({
@@ -163,6 +194,9 @@ export const restoreSavedGame = (snapshot) => {
     });
 };
 
+/**
+ * Pop the most recent snapshot from history and restore it as active state.
+ */
 export const undoLastMove = () => {
     const history = $history.get();
     if (history.length === 0) {
@@ -181,10 +215,19 @@ export const undoLastMove = () => {
     writeSavedSnapshot(previousSnapshot);
 };
 
+/**
+ * Merge a partial update into the `$ui` store.
+ * @param {object} patch Partial UI state fields to update.
+ */
 export const updateUi = (patch) => {
     $ui.set({ ...$ui.get(), ...patch });
 };
 
+/**
+ * Toggle a card index inside the active discard selection.
+ * @param {number} index Hand array index to toggle.
+ * @param {number} maxCount Maximum number of cards allowed in the selection.
+ */
 export const toggleDiscardIndex = (index, maxCount) => {
     const current = $ui.get().discardIndices;
     if (current.includes(index)) {
@@ -197,6 +240,10 @@ export const toggleDiscardIndex = (index, maxCount) => {
     updateUi({ discardIndices: [...current, index] });
 };
 
+/**
+ * Merge a partial update into the New Game draft configuration.
+ * @param {object} patch Draft config fields to update.
+ */
 export const updateDraftConfig = (patch) => {
     const ui = $ui.get();
     $ui.set({
@@ -205,15 +252,26 @@ export const updateDraftConfig = (patch) => {
     });
 };
 
+/**
+ * Rotate the currently selected offer tile 90 degrees clockwise.
+ */
 export const rotateSelectedClockwise = () => {
     const ui = $ui.get();
     updateUi({ rotation: (ui.rotation + 90) % 360 });
 };
 
+/**
+ * Reset the board viewport pan and zoom back to defaults.
+ */
 export const resetViewport = () => {
     updateUi({ zoom: 1, panX: 0, panY: 0 });
 };
 
+/**
+ * Convert the form draft configuration into a `/api/game/new` payload.
+ * @param {object} draftConfig Draft configuration from `$ui`.
+ * @returns {object} Normalized API request payload.
+ */
 export const toNewGamePayload = (draftConfig) => {
     const trimmedSeed = String(draftConfig.seed ?? "").trim();
     const parsedSeed = trimmedSeed === "" ? null : Number.parseInt(trimmedSeed, 10);

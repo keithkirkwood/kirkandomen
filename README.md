@@ -37,6 +37,7 @@ kirkandomen/
 │   ├── test_*.py                   # pytest suite for engine/ and api/
 │   └── js/                         # Vitest unit tests for frontend/js/
 ├── vitest.config.js                # Vitest + happy-dom configuration
+├── Makefile                        # Shortcuts for dev server, tests, linters, formatting
 ├── requirements.txt                # Runtime Python dependencies
 └── requirements-dev.txt            # Dev dependencies (black, pytest, httpx, ruff)
 ```
@@ -64,6 +65,8 @@ For production/deployment-only installs, use `pip install -r requirements.txt`.
 Start the local FastAPI development server:
 
 ```bash
+make dev
+# or directly:
 venv/bin/uvicorn api.main:app --reload
 ```
 
@@ -85,6 +88,20 @@ In-progress games are automatically saved in the browser's `localStorage` so ref
 
 ## Running Tests & Quality Checks
 
+### Makefile Shortcuts
+
+```bash
+make check          # Run format check, all linters, and all unit tests
+make test           # Run pytest and Vitest suites
+make test-py        # Run Python unit tests (pytest)
+make test-js        # Run JavaScript unit tests (Vitest)
+make lint           # Run Ruff and ESLint
+make lint-py        # Lint Python code with Ruff
+make lint-js        # Lint JS code and JSDoc comments with ESLint
+make format         # Auto-format Python code with Black
+make format-check   # Check Python formatting with Black
+```
+
 ### Python
 
 ```bash
@@ -102,6 +119,8 @@ venv/bin/ruff check engine api tests
 ```
 
 ### JavaScript
+
+Vitest unit tests live in `tests/js/` (configured in `vitest.config.js` with `happy-dom`), and ESLint checks both `frontend/js/` and `tests/js/` including JSDoc enforcement (`eslint-plugin-jsdoc`):
 
 ```bash
 # Run frontend unit tests (Vitest + happy-dom)

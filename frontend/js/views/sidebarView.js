@@ -218,51 +218,86 @@ const renderHazardSection = ({
     `;
 };
 
-const renderResourceDiceBar = (state, theme, legalActions, ui, onUi, onAction) => {
-    if (!state.resource_dice?.length) {
+const renderRoundDiceSection = ({
+    state,
+    theme,
+    legalActions,
+    ui,
+    onUi,
+    onAction,
+}) => {
+    const dice = state.resource_dice ?? [];
+    if (state.phase === "start_of_round" || (!dice.length && !state.last_robber_roll)) {
         return null;
     }
     const claimable = new Set(legalActions?.claimable_dice ?? []);
     const terms = theme?.terms ?? {};
+    const inTurn = state.phase === "player_turns";
+    const activePlayer = state.players[state.active_player_index];
+    const hintText = !inTurn
+        ? "Claim 1 free die during your turn"
+        : claimable.size > 0
+          ? "Click 1 to claim (free action)"
+          : activePlayer?.claimed_resource_die_this_round
+            ? "Claimed this round"
+            : null;
+
     return html`
-        <div class="sub-block">
-            <div class="sub-label">${terms.resource_dice ?? "Resource Dice"}</div>
-            <div class="dice-row">
-                ${state.resource_dice.map((die) => {
-                    const isClaimed = die.claimed_by !== null;
-                    const canClick = claimable.has(die.die_id);
-                    const mapped = DIE_RESOURCE_MAP[die.value];
-                    const label = mapped
-                        ? resourceLabel(mapped, theme)
-                        : (terms.any_resource ?? "Any");
-                    const isWildOpen = ui.wildDieId === die.die_id;
-                    const handleClick = () => {
-                        if (!canClick) {
-                            return;
-                        }
-                        if (mapped === null) {
-                            onUi({ wildDieId: isWildOpen ? null : die.die_id });
-                        } else {
-                            onAction("claim_die", { die_id: die.die_id });
-                        }
-                    };
-                    return html`
-                        <button
-                            type="button"
-                            class=${isClaimed
-                                ? "die-chip die-chip--claimed"
-                                : isWildOpen
-                                  ? "die-chip die-chip--selected"
-                                  : "die-chip"}
-                            ?disabled=${!canClick}
-                            @click=${handleClick}
-                        >
-                            <span class="die-face">${die.value}</span>
-                            <span class="die-label">${label}</span>
-                        </button>
-                    `;
-                })}
+        <section class="panel-section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    ${terms.resource_dice ?? "Resource Dice"}
+                </h2>
+                ${renderRobberRollPill(state, theme)}
             </div>
+            ${
+                dice.length > 0
+                    ? html`
+                          <div class="dice-row">
+                              ${dice.map((die) => {
+                                  const isClaimed = die.claimed_by !== null;
+                                  const canClick = claimable.has(die.die_id);
+                                  const mapped = DIE_RESOURCE_MAP[die.value];
+                                  const label = mapped
+                                      ? resourceLabel(mapped, theme)
+                                      : (terms.any_resource ?? "Any");
+                                  const isWildOpen = ui.wildDieId === die.die_id;
+                                  const chipClass = isClaimed
+                                      ? "die-chip die-chip--claimed"
+                                      : !inTurn
+                                        ? "die-chip die-chip--preview"
+                                        : isWildOpen
+                                          ? "die-chip die-chip--selected"
+                                          : "die-chip";
+                                  const handleClick = () => {
+                                      if (!canClick) {
+                                          return;
+                                      }
+                                      if (mapped === null) {
+                                          onUi({
+                                              wildDieId: isWildOpen ? null : die.die_id,
+                                          });
+                                      } else {
+                                          onAction("claim_die", { die_id: die.die_id });
+                                      }
+                                  };
+                                  return html`
+                                      <button
+                                          type="button"
+                                          class=${chipClass}
+                                          ?disabled=${!canClick}
+                                          @click=${handleClick}
+                                      >
+                                          <span class="die-face">${die.value}</span>
+                                          <span class="die-label">${label}</span>
+                                      </button>
+                                  `;
+                              })}
+                          </div>
+                          ${hintText ? html`<div class="dice-hint">${hintText}</div>` : null}
+                      `
+                    : null
+            }
             ${
                 ui.wildDieId
                     ? html`
@@ -285,7 +320,7 @@ const renderResourceDiceBar = (state, theme, legalActions, ui, onUi, onAction) =
                       `
                     : null
             }
-        </div>
+        </section>
     `;
 };
 
@@ -354,8 +389,6 @@ const renderTurnSection = ({
                     Actions: ${state.actions_remaining} / 2
                 </span>
             </div>
-            <div class="pill-row">${renderRobberRollPill(state, theme)}</div>
-            ${renderResourceDiceBar(state, theme, actions, ui, onUi, onAction)}
             <div class="sub-block">
                 <div class="sub-label">Actions</div>
                 <div class="action-grid">
@@ -813,6 +846,22 @@ const renderPlayerCard = (player, idx, state, theme) => {
     `;
 };
 
+/**
+ * Render the right-hand game sidebar with phase actions, dice, offer, and players.
+ * @param {object} props View properties and event callbacks.
+ * @param {object} props.game Current game store snapshot.
+ * @param {Record<string, object>} props.catalog Tile definitions keyed by tile_id.
+ * @param {object|null} props.theme Active theme definition.
+ * @param {object} props.ui Current UI store snapshot.
+ * @param {() => void} props.onRetry Retry callback after an error.
+ * @param {(index: number) => void} props.onSelectOffer Offer tile selection callback.
+ * @param {() => void} props.onRotate Rotate selected tile callback.
+ * @param {(action: string, params?: object) => void} props.onAction Generic game action callback.
+ * @param {(patch: object) => void} props.onUi Partial UI update callback.
+ * @param {(index: number, maxCount: number) => void} props.onToggleDiscard Toggle discard index callback.
+ * @param {() => void} props.onNewGame Start new game callback.
+ * @returns {object} lit-html template result.
+ */
 export const renderSidebarView = ({
     game,
     catalog,
@@ -861,6 +910,14 @@ export const renderSidebarView = ({
                           ${state.phase === "game_over"
                               ? renderGameOverSection(state, theme, onNewGame)
                               : null}
+                          ${renderRoundDiceSection({
+                              state,
+                              theme,
+                              legalActions: game.legalActions,
+                              ui,
+                              onUi,
+                              onAction,
+                          })}
                           ${renderOfferSection({
                               state,
                               catalog,

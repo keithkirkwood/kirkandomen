@@ -187,6 +187,25 @@ const buildHint = ({
     }
 };
 
+/**
+ * Render the interactive pan/zoom SVG board viewport.
+ * @param {object} props View properties and event callbacks.
+ * @param {object} props.game Current game store snapshot.
+ * @param {Record<string, object>} props.catalog Tile definitions keyed by tile_id.
+ * @param {object|null} props.theme Active theme definition.
+ * @param {object} props.ui Current UI store snapshot.
+ * @param {boolean} props.isDragging Whether the user is currently panning.
+ * @param {(event: PointerEvent) => void} props.onPointerDown Pointer-down handler for panning.
+ * @param {(event: WheelEvent) => void} props.onWheel Wheel handler for zooming.
+ * @param {() => void} props.onZoomIn Zoom-in button callback.
+ * @param {() => void} props.onZoomOut Zoom-out button callback.
+ * @param {() => void} props.onResetView Reset pan/zoom callback.
+ * @param {(coord: {x: number, y: number}|null) => void} props.onHoverCoord Hover coordinate callback.
+ * @param {(x: number, y: number, rotation: number) => void} props.onPlaceTile Tile placement callback.
+ * @param {(x: number, y: number) => void} props.onMovePlayer Move destination callback.
+ * @param {(x: number, y: number) => void} props.onFastTravel Fast travel destination callback.
+ * @returns {object} lit-html template result.
+ */
 export const renderBoardView = ({
     game,
     catalog,
