@@ -1,28 +1,34 @@
 {
-  "name": "kirkandomen",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/keithkirkwood/kirkandomen.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
-  "bugs": {
-    "url": "https://github.com/keithkirkwood/kirkandomen/issues"
-  },
-  "homepage": "https://github.com/keithkirkwood/kirkandomen#readme",
-  "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-jsdoc": "^65.9.3",
-    "globals": "^17.15.1"
-  }
+    "name": "kirkandomen",
+    "version": "1.0.0",
+    "description": "",
+    "main": "index.js",
+    "scripts": {
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "lint": "eslint frontend/js tests/js"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/keithkirkwood/kirkandomen.git"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "module",
+    "bugs": {
+        "url": "https://github.com/keithkirkwood/kirkandomen/issues"
+    },
+    "homepage": "https://github.com/keithkirkwood/kirkandomen#readme",
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "eslint": "^10.17.0",
+        "eslint-config-prettier": "^10.2.0",
+        "eslint-plugin-jsdoc": "^65.9.3",
+        "globals": "^17.15.1",
+        "happy-dom": "^17.0.0",
+        "lit-html": "^3.2.1",
+        "nanostores": "^0.11.3",
+        "vitest": "^3.0.0"
+    }
 }
