@@ -1,6 +1,7 @@
 """Pure board placement validation, legal move generation, and River setup."""
 
 import random
+from collections import deque
 from dataclasses import dataclass
 
 from engine.tiles import (
@@ -10,6 +11,7 @@ from engine.tiles import (
     edge_at,
     encounter_trigger,
     get_tile_def,
+    road_connects,
 )
 from engine.types import (
     VALID_ROTATIONS,
@@ -291,3 +293,181 @@ def generate_river(rng: random.Random) -> tuple[PlacedTile, ...]:
         river_index=12,
     )
     return (*placed, lake)
+
+
+def _bfs_distances(
+    coord_map: dict[Coord, PlacedTile],
+    starts: tuple[Coord, ...],
+) -> dict[Coord, int]:
+    distances: dict[Coord, int] = dict.fromkeys(starts, 0)
+    queue: deque[Coord] = deque(starts)
+    while queue:
+        current = queue.popleft()
+        next_dist = distances[current] + 1
+        for _, neighbor in orthogonal_neighbors(current):
+            if neighbor in coord_map and neighbor not in distances:
+                distances[neighbor] = next_dist
+                queue.append(neighbor)
+    return distances
+
+
+def shortest_step_toward(
+    board: tuple[PlacedTile, ...],
+    origin: Coord,
+    targets: frozenset[Coord],
+) -> Coord:
+    """Return the first orthogonal step from origin toward the nearest target."""
+    if not targets or origin in targets:
+        return origin
+    coord_map = board_map(board)
+    if origin not in coord_map:
+        return origin
+
+    from_origin = _bfs_distances(coord_map, (origin,))
+    reachable = [coord for coord in targets if coord in from_origin]
+    if not reachable:
+        return origin
+    min_dist = min(from_origin[coord] for coord in reachable)
+    chosen_target = min(
+        (coord for coord in reachable if from_origin[coord] == min_dist),
+        key=lambda c: (c.y, c.x),
+    )
+
+    from_target = _bfs_distances(coord_map, (chosen_target,))
+    step_candidates = [
+        neighbor
+        for _, neighbor in orthogonal_neighbors(origin)
+        if neighbor in coord_map
+        and neighbor in from_target
+        and from_target[neighbor] == min_dist - 1
+    ]
+    if not step_candidates:
+        return origin
+    return min(step_candidates, key=lambda c: (c.y, c.x))
+
+
+def river_entry_lumber_cost(tile: PlacedTile) -> int:
+    """Return the lumber cost to enter tile (1 for unbridged river 1-11, else 0)."""
+    if tile.river_index is None or tile.river_index == 12 or tile.has_bridge:
+        return 0
+    if get_tile_def(tile.tile_id).has_printed_bridge:
+        return 0
+    return 1
+
+
+def _is_river_to_river(origin_tile: PlacedTile, dest_tile: PlacedTile) -> bool:
+    return origin_tile.river_index is not None and dest_tile.river_index is not None
+
+
+def _second_step_road_costs(
+    coord_map: dict[Coord, PlacedTile],
+    origin: Coord,
+    mid_tile: PlacedTile,
+    entry_dir: Direction,
+) -> dict[Coord, int]:
+    mid_def = get_tile_def(mid_tile.tile_id)
+    mid_cost = river_entry_lumber_cost(mid_tile)
+    step_costs: dict[Coord, int] = {}
+    for dir_two, dest in orthogonal_neighbors(mid_tile.coord):
+        if dest == origin or dest not in coord_map:
+            continue
+        dest_tile = coord_map[dest]
+        if _is_river_to_river(mid_tile, dest_tile):
+            continue
+        if not road_connects(mid_def, mid_tile.rotation, entry_dir, dir_two):
+            continue
+        dest_def = get_tile_def(dest_tile.tile_id)
+        if (
+            edge_at(dest_def, dest_tile.rotation, opposite_direction(dir_two))
+            != EdgeType.ROAD
+        ):
+            continue
+        step_costs[dest] = mid_cost + river_entry_lumber_cost(dest_tile)
+    return step_costs
+
+
+def _road_two_step_costs(
+    coord_map: dict[Coord, PlacedTile],
+    origin: Coord,
+) -> dict[Coord, int]:
+    origin_tile = coord_map[origin]
+    origin_def = get_tile_def(origin_tile.tile_id)
+    costs: dict[Coord, int] = {}
+    for dir_one, mid in orthogonal_neighbors(origin):
+        if mid not in coord_map:
+            continue
+        mid_tile = coord_map[mid]
+        if _is_river_to_river(origin_tile, mid_tile):
+            continue
+        if edge_at(origin_def, origin_tile.rotation, dir_one) != EdgeType.ROAD:
+            continue
+        entry_dir = opposite_direction(dir_one)
+        for dest, total in _second_step_road_costs(
+            coord_map,
+            origin,
+            mid_tile,
+            entry_dir,
+        ).items():
+            if dest not in costs or total < costs[dest]:
+                costs[dest] = total
+    return costs
+
+
+def legal_move_destinations(
+    board: tuple[PlacedTile, ...],
+    origin: Coord,
+    *,
+    has_lumber: bool,
+) -> tuple[tuple[Coord, int], ...]:
+    """Return sorted (coord, lumber_cost) destinations reachable in 1 Move action."""
+    coord_map = board_map(board)
+    if origin not in coord_map:
+        return ()
+    origin_tile = coord_map[origin]
+    best_costs: dict[Coord, int] = {}
+
+    for _, neighbor in orthogonal_neighbors(origin):
+        if neighbor not in coord_map:
+            continue
+        neighbor_tile = coord_map[neighbor]
+        if _is_river_to_river(origin_tile, neighbor_tile):
+            continue
+        best_costs[neighbor] = river_entry_lumber_cost(neighbor_tile)
+
+    for dest, cost in _road_two_step_costs(coord_map, origin).items():
+        if dest not in best_costs or cost < best_costs[dest]:
+            best_costs[dest] = cost
+
+    max_cost = 1 if has_lumber else 0
+    return tuple(
+        sorted(
+            ((coord, cost) for coord, cost in best_costs.items() if cost <= max_cost),
+            key=lambda item: (item[0].y, item[0].x),
+        ),
+    )
+
+
+def legal_fast_travel_destinations(
+    board: tuple[PlacedTile, ...],
+    origin: Coord,
+    *,
+    robber_coord: Coord | None,
+) -> tuple[Coord, ...]:
+    """Return sorted settlement coords reachable via Fast Travel from origin."""
+    coord_map = board_map(board)
+    if origin not in coord_map or robber_coord == origin:
+        return ()
+    if coord_map[origin].settlement_owner is None:
+        return ()
+    return tuple(
+        sorted(
+            (
+                tile.coord
+                for tile in board
+                if tile.settlement_owner is not None
+                and tile.coord != origin
+                and tile.coord != robber_coord
+            ),
+            key=lambda c: (c.y, c.x),
+        ),
+    )

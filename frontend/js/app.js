@@ -1,13 +1,10 @@
-/**
- * @file Application bootstrap, store subscriptions, and DOM event wiring.
- */
-
 import { html, render } from "lit-html";
 import {
     createNewGame,
     fetchTheme,
     fetchTileCatalog,
     placeOfferTile,
+    sendGameAction,
 } from "./api.js";
 import {
     $catalog,
@@ -25,6 +22,7 @@ import {
     setGameError,
     setGameLoading,
     setTheme,
+    toggleDiscardIndex,
     toNewGamePayload,
     undoLastMove,
     updateDraftConfig,
@@ -51,6 +49,24 @@ const handleStartNewGame = async () => {
         const payload = toNewGamePayload($ui.get().draftConfig);
         const response = await createNewGame(payload);
         applyNewGameResponse(response);
+    } catch (error) {
+        setGameError(error.message);
+    }
+};
+
+const handleAction = async (action, params = {}) => {
+    const current = $game.get();
+    if (!current.state || current.status === "loading") {
+        return;
+    }
+    setGameLoading();
+    try {
+        const response = await sendGameAction({
+            state: current.state,
+            action,
+            params,
+        });
+        applyMoveResponse(response);
     } catch (error) {
         setGameError(error.message);
     }
@@ -159,6 +175,10 @@ const handleKeyDown = (event) => {
     if (tag === "input" || tag === "select" || tag === "textarea") {
         return;
     }
+    const state = $game.get().state;
+    if (state?.phase !== "exploration") {
+        return;
+    }
     switch (event.key.toLowerCase()) {
         case "r":
             rotateSelectedClockwise();
@@ -167,7 +187,7 @@ const handleKeyDown = (event) => {
         case "2":
         case "3": {
             const idx = Number(event.key) - 1;
-            const offerLength = $game.get().state?.tile_offer?.length ?? 0;
+            const offerLength = state.tile_offer?.length ?? 0;
             if (idx < offerLength) {
                 updateUi({ selectedOfferIndex: idx, hoveredCoord: null });
             }
@@ -211,6 +231,8 @@ const renderApp = () => {
                     onResetView: resetViewport,
                     onHoverCoord: (coord) => updateUi({ hoveredCoord: coord }),
                     onPlaceTile: handlePlaceTile,
+                    onMovePlayer: (x, y) => handleAction("move", { x, y }),
+                    onFastTravel: (x, y) => handleAction("fast_travel", { x, y }),
                 })}
                 ${renderSidebarView({
                     game,
@@ -221,6 +243,10 @@ const renderApp = () => {
                     onSelectOffer: (idx) =>
                         updateUi({ selectedOfferIndex: idx, hoveredCoord: null }),
                     onRotate: rotateSelectedClockwise,
+                    onAction: handleAction,
+                    onUi: updateUi,
+                    onToggleDiscard: toggleDiscardIndex,
+                    onNewGame: handleStartNewGame,
                 })}
             </div>
         `,

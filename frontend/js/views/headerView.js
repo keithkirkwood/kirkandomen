@@ -118,6 +118,9 @@ export const renderHeaderView = ({
                                   <span class="meta-pill">
                                       Round ${state.round_number}
                                   </span>
+                                  <span class="meta-pill meta-pill--accent">
+                                      ${theme?.phases?.[state.phase] ?? state.phase}
+                                  </span>
                                   <span class="meta-pill">Seed ${state.seed}</span>
                                   <span class="meta-pill">
                                       Tiles: ${state.board.length}

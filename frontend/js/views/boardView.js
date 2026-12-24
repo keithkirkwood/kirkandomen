@@ -97,23 +97,96 @@ const renderLegalSlot = ({
     `;
 };
 
-/**
- * Render the interactive pan/zoom SVG board viewport and legal placement slots.
- * @param {object} options - Board view rendering props.
- * @param {object} options.game - Game store snapshot.
- * @param {object} options.catalog - Tile metadata map keyed by tile_id.
- * @param {object|null} options.theme - Active theme definition.
- * @param {object} options.ui - UI state snapshot (selection, rotation, pan, zoom).
- * @param {boolean} options.isDragging - Whether the user is actively panning.
- * @param {function(PointerEvent): void} options.onPointerDown - Pan start handler.
- * @param {function(WheelEvent): void} options.onWheel - Scroll zoom handler.
- * @param {function(): void} options.onZoomIn - Zoom-in button handler.
- * @param {function(): void} options.onZoomOut - Zoom-out button handler.
- * @param {function(): void} options.onResetView - Viewport reset button handler.
- * @param {function((object|null)): void} options.onHoverCoord - Slot hover handler.
- * @param {function(number, number, number): void} options.onPlaceTile - Tile placement handler.
- * @returns {object} lit-html template result.
- */
+const renderMoveDestination = (dest, theme, onSelect) => {
+    const tx = dest.x * TILE_SIZE;
+    const ty = dest.y * TILE_SIZE;
+    const lumberCost = dest.lumber_cost ?? 0;
+    const lumberLabel = theme?.resources?.lumber ?? "Lumber";
+    const handleClick = (event) => {
+        event.stopPropagation();
+        onSelect(dest.x, dest.y);
+    };
+    return svg`
+        <g
+            class="move-slot"
+            transform="translate(${tx} ${ty})"
+            @click=${handleClick}
+        >
+            <rect class="move-slot-rect" x="3" y="3" width="94" height="94" rx="5" />
+            ${
+                lumberCost > 0
+                    ? svg`
+                        <g transform="translate(50 86)" pointer-events="none">
+                            <rect x="-28" y="-9" width="56" height="18" rx="9" fill="rgba(20, 25, 24, 0.88)" stroke="#7dc1e8" stroke-width="1.2" />
+                            <text x="0" y="3.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#eef1ec">
+                                ${lumberCost} ${lumberLabel}
+                            </text>
+                        </g>
+                    `
+                    : null
+            }
+        </g>
+    `;
+};
+
+const buildHint = ({
+    state,
+    selectedTileDef,
+    currentRotationSpots,
+    otherOrientationCount,
+    boardMode,
+    theme,
+}) => {
+    const terms = theme?.terms ?? {};
+    switch (state.phase) {
+        case "start_of_round":
+            return {
+                text: `Round ${state.round_number} — roll the round dice to begin`,
+                warn: false,
+            };
+        case "robber_hazard":
+            return {
+                text: `Resolve ${terms.robber ?? "Robber"} hazard in the sidebar`,
+                warn: true,
+            };
+        case "exploration": {
+            if (selectedTileDef && currentRotationSpots.length === 0 && otherOrientationCount > 0) {
+                return {
+                    text: `Press R to rotate — ${otherOrientationCount} spots in other orientations`,
+                    warn: true,
+                };
+            }
+            return {
+                text: selectedTileDef
+                    ? "Drag to pan · Scroll to zoom · R to rotate"
+                    : `All ${terms.tile_offer ?? "Offer"} tiles placed`,
+                warn: false,
+            };
+        }
+        case "player_turns":
+            if (boardMode === "move") {
+                return { text: "Click a highlighted tile to move there", warn: false };
+            }
+            if (boardMode === "fast_travel") {
+                return {
+                    text: `Click a highlighted ${terms.settlement ?? "settlement"} to fast travel`,
+                    warn: false,
+                };
+            }
+            return { text: "Drag to pan · Scroll to zoom", warn: false };
+        case "game_over":
+            return {
+                text:
+                    state.outcome === "victory"
+                        ? (terms.victory_title ?? "Victory")
+                        : (terms.defeat_title ?? "Defeat"),
+                warn: state.outcome !== "victory",
+            };
+        default:
+            return { text: "Drag to pan · Scroll to zoom", warn: false };
+    }
+};
+
 export const renderBoardView = ({
     game,
     catalog,
@@ -127,10 +200,11 @@ export const renderBoardView = ({
     onResetView,
     onHoverCoord,
     onPlaceTile,
+    onMovePlayer,
+    onFastTravel,
 }) => {
     const state = game.state;
     const title = theme?.title ?? "Board";
-    const offerLabel = theme?.terms?.tile_offer ?? "Offer";
     if (!state) {
         return html`
             <main class="board-viewport">
@@ -139,10 +213,22 @@ export const renderBoardView = ({
         `;
     }
 
-    const offerOptions = game.legalPlacementsByOffer[ui.selectedOfferIndex] ?? [];
+    const isExploring = state.phase === "exploration";
+    const offerOptions = isExploring
+        ? (game.legalPlacementsByOffer[ui.selectedOfferIndex] ?? [])
+        : [];
     const currentRotationSpots = uniqueCoordsForRotation(offerOptions, ui.rotation);
-    const selectedTileId = state.tile_offer[ui.selectedOfferIndex];
+    const selectedTileId = isExploring ? state.tile_offer[ui.selectedOfferIndex] : null;
     const selectedTileDef = selectedTileId ? catalog[selectedTileId] : null;
+    const moveTargets =
+        state.phase === "player_turns" && ui.boardMode === "move"
+            ? (game.legalActions?.moves ?? [])
+            : [];
+    const fastTravelTargets =
+        state.phase === "player_turns" && ui.boardMode === "fast_travel"
+            ? (game.legalActions?.fast_travel ?? [])
+            : [];
+
     const bounds = computeBounds(state.board, offerOptions);
     const worldWidth = (bounds.maxX - bounds.minX + 1) * TILE_SIZE;
     const worldHeight = (bounds.maxY - bounds.minY + 1) * TILE_SIZE;
@@ -154,17 +240,14 @@ export const renderBoardView = ({
 
     const playersByCoord = groupPlayersByCoord(state.players);
     const otherOrientationCount = offerOptions.length - currentRotationSpots.length;
-
-    const hintText =
-        selectedTileDef && currentRotationSpots.length === 0 && otherOrientationCount > 0
-            ? `Press R to rotate — ${otherOrientationCount} spots in other orientations`
-            : selectedTileDef
-              ? "Drag to pan · Scroll to zoom · R to rotate"
-              : `All ${offerLabel} tiles placed`;
-    const hintClass =
-        currentRotationSpots.length === 0 && otherOrientationCount > 0
-            ? "board-hint board-hint--warn"
-            : "board-hint";
+    const hint = buildHint({
+        state,
+        selectedTileDef,
+        currentRotationSpots,
+        otherOrientationCount,
+        boardMode: ui.boardMode,
+        theme,
+    });
 
     return html`
         <main
@@ -197,8 +280,16 @@ export const renderBoardView = ({
                         onPlace: onPlaceTile,
                     }),
                 )}
+                ${moveTargets.map((dest) =>
+                    renderMoveDestination(dest, theme, onMovePlayer),
+                )}
+                ${fastTravelTargets.map((dest) =>
+                    renderMoveDestination(dest, theme, onFastTravel),
+                )}
             </svg>
-            <div class=${hintClass}>${hintText}</div>
+            <div class=${hint.warn ? "board-hint board-hint--warn" : "board-hint"}>
+                ${hint.text}
+            </div>
             <div class="board-controls" @pointerdown=${(e) => e.stopPropagation()}>
                 <button type="button" @click=${onZoomOut} title="Zoom out">−</button>
                 <span class="meta-pill">${Math.round(ui.zoom * 100)}%</span>

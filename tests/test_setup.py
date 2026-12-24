@@ -1,14 +1,13 @@
+from dataclasses import replace
+
 import pytest
 
+from engine.actions import place_offer_tile
 from engine.config import GameConfig
 from engine.serialization import state_from_dict, state_to_dict
-from engine.setup import (
-    legal_placements_for_offer,
-    new_game,
-    place_offer_tile,
-)
+from engine.setup import legal_placements_for_offer, new_game
 from engine.tiles import encounter_trigger, get_tile_def
-from engine.types import Coord, orthogonal_neighbors
+from engine.types import Coord, GamePhase, orthogonal_neighbors
 
 
 @pytest.mark.parametrize(
@@ -22,6 +21,7 @@ def test_new_game_setup_invariants(
     config = GameConfig(player_count=player_count, seed=12345)
     state = new_game(config)
 
+    assert state.phase == GamePhase.START_OF_ROUND
     assert len(state.players) == player_count
     assert len(state.tile_offer) == 3
     assert len(state.tile_offer) + len(state.tile_stack) == expected_total_stack
@@ -78,7 +78,10 @@ def test_deterministic_seed_and_round_trip_serialization() -> None:
 
 
 def test_place_offer_tile_updates_state_and_spawns_token() -> None:
-    state = new_game(GameConfig(player_count=2, seed=77))
+    state = replace(
+        new_game(GameConfig(player_count=2, seed=77)),
+        phase=GamePhase.EXPLORATION,
+    )
     legal_by_offer = legal_placements_for_offer(state)
     offer_index = 0
     target_coord, target_rot = legal_by_offer[offer_index][0]

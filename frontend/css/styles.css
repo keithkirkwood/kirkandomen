@@ -525,3 +525,135 @@ button:disabled {
         border-top: 1px solid var(--border-subtle);
     }
 }
+
+.meta-pill--accent {
+    border-color: var(--accent-gold);
+    color: #f3d796;
+}
+
+.meta-pill--warn {
+    border-color: var(--accent-danger);
+    color: #f6cbc7;
+}
+
+.panel-section--warn {
+    border-color: var(--accent-danger);
+    background: rgba(54, 32, 30, 0.72);
+}
+
+.panel-copy {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+}
+
+.full-width {
+    width: 100%;
+}
+
+.sub-block {
+    margin-top: 8px;
+}
+
+.sub-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 8px 0 5px;
+}
+
+.pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.action-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.action-grid button {
+    font-size: 12px;
+    padding: 5px 9px;
+}
+
+.wild-picker {
+    margin-top: 6px;
+}
+
+.btn-chip--active {
+    background: var(--accent-gold-soft);
+    border-color: var(--accent-gold);
+    color: #fff5de;
+}
+
+.dice-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.die-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
+.die-chip--claimed {
+    opacity: 0.4;
+    text-decoration: line-through;
+}
+
+.die-chip--selected {
+    border-color: var(--accent-gold);
+    background: var(--accent-gold-soft);
+}
+
+.die-face {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border-strong);
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.end-turn-btn {
+    margin-top: 10px;
+}
+
+.resource-chip {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #233330;
+    border: 1px solid var(--accent-teal);
+    color: #cfeaf5;
+}
+
+.move-slot {
+    cursor: pointer;
+}
+
+.move-slot-rect {
+    fill: rgba(76, 150, 179, 0.22);
+    stroke: #7dc1e8;
+    stroke-width: 3;
+    stroke-dasharray: 8 4;
+}
+
+.move-slot:hover .move-slot-rect {
+    fill: rgba(76, 150, 179, 0.38);
+    stroke: #cdeeff;
+}

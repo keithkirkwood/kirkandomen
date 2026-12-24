@@ -88,6 +88,24 @@ class DevCardType(StrEnum):
     MONOPOLY = "monopoly"
 
 
+class GamePhase(StrEnum):
+    """Top-level round state machine phases."""
+
+    START_OF_ROUND = "start_of_round"
+    ROBBER_HAZARD = "robber_hazard"
+    EXPLORATION = "exploration"
+    PLAYER_TURNS = "player_turns"
+    GAME_OVER = "game_over"
+
+
+class GameOutcome(StrEnum):
+    """Terminal result of a completed game."""
+
+    NONE = "none"
+    VICTORY = "victory"
+    DEFEAT = "defeat"
+
+
 @dataclass(frozen=True)
 class Coord:
     """Immutable 2D grid coordinate (+x East, -y North, +y South)."""
@@ -114,14 +132,7 @@ class TileDef:
 
 
 def opposite_direction(direction: Direction) -> Direction:
-    """Return the opposite cardinal direction.
-
-    Args:
-        direction: Cardinal direction to invert.
-
-    Returns:
-        The opposite cardinal direction.
-    """
+    """Return the opposite cardinal direction."""
     match direction:
         case Direction.NORTH:
             return Direction.SOUTH
@@ -134,18 +145,7 @@ def opposite_direction(direction: Direction) -> Direction:
 
 
 def rotate_direction(direction: Direction, rotation: int) -> Direction:
-    """Rotate a cardinal direction clockwise by 0, 90, 180, or 270 degrees.
-
-    Args:
-        direction: Starting cardinal direction.
-        rotation: Clockwise angle in degrees (0, 90, 180, or 270).
-
-    Returns:
-        The rotated cardinal direction.
-
-    Raises:
-        ValueError: If rotation is not one of 0, 90, 180, or 270.
-    """
+    """Rotate a cardinal direction clockwise by 0, 90, 180, or 270 degrees."""
     if rotation not in VALID_ROTATIONS:
         msg = f"Invalid rotation {rotation}; expected one of {VALID_ROTATIONS}"
         raise ValueError(msg)
@@ -155,15 +155,7 @@ def rotate_direction(direction: Direction, rotation: int) -> Direction:
 
 
 def step_coord(coord: Coord, direction: Direction) -> Coord:
-    """Return the adjacent coordinate one step in the given direction.
-
-    Args:
-        coord: Starting grid coordinate.
-        direction: Cardinal direction to step.
-
-    Returns:
-        The adjacent coordinate after moving one tile.
-    """
+    """Return the adjacent coordinate one step in the given direction."""
     match direction:
         case Direction.NORTH:
             return Coord(coord.x, coord.y - 1)
@@ -176,12 +168,40 @@ def step_coord(coord: Coord, direction: Direction) -> Coord:
 
 
 def orthogonal_neighbors(coord: Coord) -> tuple[tuple[Direction, Coord], ...]:
-    """Return (direction, neighbor_coord) pairs for all four orthogonal neighbors.
-
-    Args:
-        coord: Center grid coordinate.
-
-    Returns:
-        Tuple of (direction, coordinate) pairs in N, E, S, W order.
-    """
+    """Return (direction, neighbor_coord) pairs for all four orthogonal neighbors."""
     return tuple((direction, step_coord(coord, direction)) for direction in DIRECTIONS)
+
+
+def hex_resource(hex_type: HexType) -> ResourceType:
+    """Return the Catan resource produced by a terrain hex."""
+    match hex_type:
+        case HexType.MOUNTAINS:
+            return ResourceType.ORE
+        case HexType.FIELDS:
+            return ResourceType.GRAIN
+        case HexType.FOREST:
+            return ResourceType.LUMBER
+        case HexType.PASTURE:
+            return ResourceType.WOOL
+        case HexType.HILLS:
+            return ResourceType.BRICK
+
+
+def resource_for_die_face(face: int) -> ResourceType | None:
+    """Return the resource for a 1-6 resource die face, or None for wild (6)."""
+    match face:
+        case 1:
+            return ResourceType.LUMBER
+        case 2:
+            return ResourceType.BRICK
+        case 3:
+            return ResourceType.WOOL
+        case 4:
+            return ResourceType.GRAIN
+        case 5:
+            return ResourceType.ORE
+        case 6:
+            return None
+        case _:
+            msg = f"Invalid resource die face {face}; expected 1-6"
+            raise ValueError(msg)

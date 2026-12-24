@@ -1,6 +1,6 @@
 import { atom } from "nanostores";
 
-const STORAGE_KEY = "boardgame_state_v3";
+const STORAGE_KEY = "boardgame_state_v4";
 
 const DEFAULT_DRAFT_CONFIG = {
     player_count: 2,
@@ -13,6 +13,14 @@ const DEFAULT_DRAFT_CONFIG = {
     faster_clock: false,
 };
 
+const TRANSIENT_UI_RESET = {
+    boardMode: "none",
+    wildDieId: null,
+    tradeOpen: false,
+    discardIndices: [],
+    hoveredCoord: null,
+};
+
 export const $catalog = atom({});
 
 export const $theme = atom(null);
@@ -21,6 +29,7 @@ export const $game = atom({
     status: "idle",
     state: null,
     legalPlacementsByOffer: [],
+    legalActions: null,
     error: null,
 });
 
@@ -29,12 +38,12 @@ export const $history = atom([]);
 export const $ui = atom({
     selectedOfferIndex: 0,
     rotation: 0,
-    hoveredCoord: null,
     zoom: 1,
     panX: 0,
     panY: 0,
     configOpen: false,
     draftConfig: { ...DEFAULT_DRAFT_CONFIG },
+    ...TRANSIENT_UI_RESET,
 });
 
 const readSavedSnapshot = () => {
@@ -44,7 +53,11 @@ const readSavedSnapshot = () => {
             return null;
         }
         const parsed = JSON.parse(raw);
-        if (!parsed?.state?.board || !Array.isArray(parsed?.legalPlacementsByOffer)) {
+        if (
+            !parsed?.state?.board ||
+            !Array.isArray(parsed?.legalPlacementsByOffer) ||
+            !parsed?.legalActions
+        ) {
             return null;
         }
         return parsed;
@@ -61,39 +74,26 @@ const writeSavedSnapshot = (snapshot) => {
     }
 };
 
-/**
- * Load the last saved game snapshot from localStorage, if valid.
- * @returns {object|null} Saved snapshot or null when unavailable or invalid.
- */
+const toSnapshot = (response) => ({
+    state: response.state,
+    legalPlacementsByOffer: response.legal_placements_by_offer ?? [],
+    legalActions: response.legal_actions ?? null,
+});
+
 export const loadSavedGame = () => readSavedSnapshot();
 
-/**
- * Store the loaded tile catalog map.
- * @param {object} tiles - Mapping from tile_id to tile metadata.
- */
 export const setCatalog = (tiles) => {
     $catalog.set(tiles ?? {});
 };
 
-/**
- * Store the active theme pack definition.
- * @param {object|null} theme - Theme definition payload or null.
- */
 export const setTheme = (theme) => {
     $theme.set(theme ?? null);
 };
 
-/**
- * Transition game status into the loading state while clearing errors.
- */
 export const setGameLoading = () => {
     $game.set({ ...$game.get(), status: "loading", error: null });
 };
 
-/**
- * Transition game status into the error state with a display message.
- * @param {string} message - Error message to show in the status banner.
- */
 export const setGameError = (message) => {
     $game.set({
         ...$game.get(),
@@ -102,20 +102,12 @@ export const setGameError = (message) => {
     });
 };
 
-/**
- * Replace current state and reset history and viewport for a new game.
- * @param {object} response - API response from createNewGame.
- */
 export const applyNewGameResponse = (response) => {
-    const snapshot = {
-        state: response.state,
-        legalPlacementsByOffer: response.legal_placements_by_offer ?? [],
-    };
+    const snapshot = toSnapshot(response);
     $history.set([]);
     $game.set({
         status: "success",
-        state: snapshot.state,
-        legalPlacementsByOffer: snapshot.legalPlacementsByOffer,
+        ...snapshot,
         error: null,
     });
     const ui = $ui.get();
@@ -123,36 +115,29 @@ export const applyNewGameResponse = (response) => {
         ...ui,
         selectedOfferIndex: 0,
         rotation: 0,
-        hoveredCoord: null,
         zoom: 1,
         panX: 0,
         panY: 0,
         configOpen: false,
+        ...TRANSIENT_UI_RESET,
     });
     writeSavedSnapshot(snapshot);
 };
 
-/**
- * Push the previous state onto the undo stack and apply a move response.
- * @param {object} response - API response from placeOfferTile.
- */
 export const applyMoveResponse = (response) => {
     const current = $game.get();
     if (current.state) {
         const previousSnapshot = {
             state: current.state,
             legalPlacementsByOffer: current.legalPlacementsByOffer,
+            legalActions: current.legalActions,
         };
         $history.set([...$history.get(), previousSnapshot]);
     }
-    const nextSnapshot = {
-        state: response.state,
-        legalPlacementsByOffer: response.legal_placements_by_offer ?? [],
-    };
+    const nextSnapshot = toSnapshot(response);
     $game.set({
         status: "success",
-        state: nextSnapshot.state,
-        legalPlacementsByOffer: nextSnapshot.legalPlacementsByOffer,
+        ...nextSnapshot,
         error: null,
     });
     const ui = $ui.get();
@@ -162,28 +147,22 @@ export const applyMoveResponse = (response) => {
     $ui.set({
         ...ui,
         selectedOfferIndex: clampedIndex,
-        hoveredCoord: null,
+        ...TRANSIENT_UI_RESET,
     });
     writeSavedSnapshot(nextSnapshot);
 };
 
-/**
- * Restore a previously saved game snapshot into the store.
- * @param {object} snapshot - Snapshot loaded from localStorage.
- */
 export const restoreSavedGame = (snapshot) => {
     $history.set([]);
     $game.set({
         status: "success",
         state: snapshot.state,
         legalPlacementsByOffer: snapshot.legalPlacementsByOffer,
+        legalActions: snapshot.legalActions,
         error: null,
     });
 };
 
-/**
- * Revert the game state to the most recent entry on the undo stack.
- */
 export const undoLastMove = () => {
     const history = $history.get();
     if (history.length === 0) {
@@ -195,25 +174,29 @@ export const undoLastMove = () => {
         status: "success",
         state: previousSnapshot.state,
         legalPlacementsByOffer: previousSnapshot.legalPlacementsByOffer,
+        legalActions: previousSnapshot.legalActions,
         error: null,
     });
-    const ui = $ui.get();
-    $ui.set({ ...ui, hoveredCoord: null });
+    $ui.set({ ...$ui.get(), ...TRANSIENT_UI_RESET });
     writeSavedSnapshot(previousSnapshot);
 };
 
-/**
- * Merge a partial patch into the UI state atom.
- * @param {object} patch - UI state properties to update.
- */
 export const updateUi = (patch) => {
     $ui.set({ ...$ui.get(), ...patch });
 };
 
-/**
- * Merge a partial patch into the draft new-game configuration.
- * @param {object} patch - Configuration fields to update.
- */
+export const toggleDiscardIndex = (index, maxCount) => {
+    const current = $ui.get().discardIndices;
+    if (current.includes(index)) {
+        updateUi({ discardIndices: current.filter((item) => item !== index) });
+        return;
+    }
+    if (current.length >= maxCount) {
+        return;
+    }
+    updateUi({ discardIndices: [...current, index] });
+};
+
 export const updateDraftConfig = (patch) => {
     const ui = $ui.get();
     $ui.set({
@@ -222,26 +205,15 @@ export const updateDraftConfig = (patch) => {
     });
 };
 
-/**
- * Rotate the currently selected offer tile 90 degrees clockwise.
- */
 export const rotateSelectedClockwise = () => {
     const ui = $ui.get();
     updateUi({ rotation: (ui.rotation + 90) % 360 });
 };
 
-/**
- * Reset the board viewport zoom and pan offsets to defaults.
- */
 export const resetViewport = () => {
     updateUi({ zoom: 1, panX: 0, panY: 0 });
 };
 
-/**
- * Normalize draft UI configuration into the /api/game/new request payload.
- * @param {object} draftConfig - Raw draft configuration from UI inputs.
- * @returns {object} Request payload matching NewGameRequest.
- */
 export const toNewGamePayload = (draftConfig) => {
     const trimmedSeed = String(draftConfig.seed ?? "").trim();
     const parsedSeed = trimmedSeed === "" ? null : Number.parseInt(trimmedSeed, 10);

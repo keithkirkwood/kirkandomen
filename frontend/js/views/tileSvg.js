@@ -362,10 +362,40 @@ const renderRobberMarker = () => svg`
  * @param {object|null} theme - Active theme definition.
  * @returns {object} lit-html SVG template result.
  */
+const renderBridgeOverlay = () => svg`
+    <g transform="translate(50 50)">
+        <rect x="-24" y="-8" width="48" height="16" rx="2" fill="#8b6239" stroke="#3c2511" stroke-width="2" />
+        <line x1="-14" y1="-8" x2="-14" y2="8" stroke="#3c2511" stroke-width="1.4" />
+        <line x1="-5" y1="-8" x2="-5" y2="8" stroke="#3c2511" stroke-width="1.4" />
+        <line x1="5" y1="-8" x2="5" y2="8" stroke="#3c2511" stroke-width="1.4" />
+        <line x1="14" y1="-8" x2="14" y2="8" stroke="#3c2511" stroke-width="1.4" />
+    </g>
+`;
+
+const renderDepletedMarker = () => svg`
+    <g opacity="0.88">
+        <line x1="16" y1="84" x2="84" y2="16" stroke="#3b2615" stroke-width="9" stroke-linecap="round" />
+        <line x1="16" y1="84" x2="84" y2="16" stroke="#9b724a" stroke-width="5" stroke-linecap="round" />
+    </g>
+`;
+
+const renderSettlementMarker = (color, theme) => {
+    const fill = playerColorHex(color, theme);
+    return svg`
+        <g transform="translate(80 80)">
+            <circle cx="0" cy="0" r="10" fill="rgba(20, 25, 24, 0.78)" stroke=${fill} stroke-width="1.8" />
+            <polygon points="-5,5 -5,-1 0,-5 5,-1 5,5" fill=${fill} stroke="#141918" stroke-width="1.2" />
+        </g>
+    `;
+};
+
 export const renderTileOverlays = (placedTile, playersOnTile, hasRobber, theme) => svg`
     <g pointer-events="none">
+        ${placedTile.has_bridge ? renderBridgeOverlay() : null}
+        ${placedTile.is_depleted ? renderDepletedMarker() : null}
         ${placedTile.river_index !== null ? renderRiverBadge(placedTile.river_index, theme) : null}
         ${placedTile.home_owner ? renderHomeMarker(placedTile.home_owner, theme) : null}
+        ${placedTile.settlement_owner ? renderSettlementMarker(placedTile.settlement_owner, theme) : null}
         ${placedTile.encounter_token !== null ? renderEncounterMarker(placedTile) : null}
         ${hasRobber ? renderRobberMarker() : null}
         ${playersOnTile.map((player, idx) => {

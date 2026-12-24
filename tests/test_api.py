@@ -37,40 +37,48 @@ def test_theme_endpoints() -> None:
     assert invalid_resp.status_code == 400
 
 
-def test_new_game_and_place_tile_endpoints() -> None:
+def test_full_round_action_flow_via_api() -> None:
     create_resp = client.post(
         "/api/game/new",
         json={"player_count": 2, "seed": 42, "starting_dev_card": True},
     )
     assert create_resp.status_code == 200
     body = create_resp.json()
-    state = body["state"]
-    legal = body["legal_placements_by_offer"][0]
-    assert len(legal) > 0
+    assert body["state"]["phase"] == "start_of_round"
+    assert body["legal_actions"]["can_start_round"] is True
 
-    first = legal[0]
-    move_resp = client.post(
-        "/api/game/place-tile",
-        json={
-            "state": state,
-            "offer_index": 0,
-            "x": first["x"],
-            "y": first["y"],
-            "rotation": first["rotation"],
-        },
+    start_resp = client.post(
+        "/api/game/action",
+        json={"state": body["state"], "action": "start_round"},
     )
-    assert move_resp.status_code == 200
-    assert len(move_resp.json()["state"]["board"]) == len(state["board"]) + 1
+    assert start_resp.status_code == 200
+    body = start_resp.json()
+    assert body["state"]["phase"] == "exploration"
+    assert len(body["state"]["resource_dice"]) == 2
+    assert len(body["legal_placements_by_offer"][0]) > 0
+
+    for _ in range(2):
+        first = body["legal_placements_by_offer"][0][0]
+        place_resp = client.post(
+            "/api/game/place-tile",
+            json={
+                "state": body["state"],
+                "offer_index": 0,
+                "x": first["x"],
+                "y": first["y"],
+                "rotation": first["rotation"],
+            },
+        )
+        assert place_resp.status_code == 200
+        body = place_resp.json()
+
+    assert body["state"]["phase"] == "player_turns"
+    assert body["state"]["actions_remaining"] == 2
+    assert body["legal_actions"]["can_channel"] is True
 
     bad_resp = client.post(
-        "/api/game/place-tile",
-        json={
-            "state": state,
-            "offer_index": 0,
-            "x": 99,
-            "y": 99,
-            "rotation": 0,
-        },
+        "/api/game/action",
+        json={"state": body["state"], "action": "nonexistent"},
     )
     assert bad_resp.status_code == 400
 

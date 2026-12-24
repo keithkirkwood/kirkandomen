@@ -13,7 +13,9 @@ from engine.types import (
     Direction,
     EdgeType,
     EncounterTrigger,
+    ResourceType,
     TileDef,
+    rotate_direction,
 )
 
 DEFAULT_TILES_PATH: Path = Path(__file__).resolve().parent / "data" / "tiles.json"
@@ -269,3 +271,56 @@ def is_open_field(tile_def: TileDef) -> bool:
         True when the tile is neither a river tile nor contains a city.
     """
     return not tile_def.is_river and not has_city(tile_def)
+
+
+def _rotate_endpoint(endpoint: str, rotation: int) -> str:
+    if endpoint == "CENTER":
+        return "CENTER"
+    return rotate_direction(Direction(endpoint), rotation).value
+
+
+def rotated_road_segments(
+    tile_def: TileDef,
+    rotation: int,
+) -> tuple[tuple[str, str], ...]:
+    """Return road segments rotated clockwise by 0/90/180/270 degrees."""
+    if rotation not in VALID_ROTATIONS:
+        msg = f"Invalid rotation {rotation}; expected one of {VALID_ROTATIONS}"
+        raise ValueError(msg)
+    return tuple(
+        (_rotate_endpoint(start, rotation), _rotate_endpoint(end, rotation))
+        for start, end in tile_def.road_segments
+    )
+
+
+def road_connects(
+    tile_def: TileDef,
+    rotation: int,
+    dir_a: Direction,
+    dir_b: Direction,
+) -> bool:
+    """Return True if dir_a and dir_b are connected by a road through tile_def."""
+    segments = rotated_road_segments(tile_def, rotation)
+    a, b = dir_a.value, dir_b.value
+    if (a, b) in segments or (b, a) in segments:
+        return True
+    connected_to_center = {
+        end if start == "CENTER" else start
+        for start, end in segments
+        if start == "CENTER" or end == "CENTER"
+    }
+    return a in connected_to_center and b in connected_to_center
+
+
+def forage_options_for_tile(tile_def: TileDef) -> tuple[ResourceType, ...]:
+    """Return the resource cards that may be foraged from a land tile."""
+    if tile_def.is_river:
+        return ()
+    options: tuple[ResourceType, ...] = ()
+    if is_open_field(tile_def):
+        options = (*options, ResourceType.WOOL, ResourceType.GRAIN)
+    if has_road(tile_def):
+        options = (*options, ResourceType.LUMBER)
+    if has_city(tile_def):
+        options = (*options, ResourceType.BRICK, ResourceType.ORE)
+    return options

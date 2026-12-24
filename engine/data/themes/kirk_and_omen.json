@@ -29,7 +29,42 @@
         "reserve_label": "Reserve",
         "newest_slot": "Newest",
         "oldest_slot": "Oldest",
-        "spawns_encounter_prefix": "Spawns"
+        "spawns_encounter_prefix": "Spawns",
+        "robber_die": "Mirk Die",
+        "resource_dice": "Wellspring Dice",
+        "start_round_button": "Roll Round Dice",
+        "action_move": "Move",
+        "action_fast_travel": "Fast Travel",
+        "action_forage": "Forage",
+        "action_channel": "Channel",
+        "action_mend": "Mend",
+        "action_recover": "Recover",
+        "action_trade": "Trade",
+        "action_end_turn": "End Turn",
+        "first_player": "First",
+        "fatigue": "Fatigue",
+        "exhausted": "Exhausted",
+        "depleted": "Depleted",
+        "bridge": "Bridge",
+        "any_resource": "Any",
+        "defeat_title": "The Loch Remains Corrupted",
+        "victory_title": "The Loch Is Restored"
+    },
+    "phases": {
+        "start_of_round": "Start of Round",
+        "robber_hazard": "Wraith Hazard",
+        "exploration": "Exploration",
+        "player_turns": "Player Turns",
+        "game_over": "Game Over"
+    },
+    "robber_actions": {
+        "north": "North",
+        "east": "East",
+        "south": "South",
+        "west": "West",
+        "stalks": "Stalks",
+        "haunts": "Haunts",
+        "skipped": "Off Board"
     },
     "vp_cards": {
         "chapel": {

@@ -1,12 +1,11 @@
-"""Immutable game state, initial setup, and Phase 1 tile placement transitions."""
+"""Immutable game state and deterministic initial setup."""
 
 import random
 import secrets
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from engine.board import (
     PlacedTile,
-    can_place_tile,
     generate_river,
     legal_home_placements,
     legal_placements,
@@ -17,10 +16,12 @@ from engine.config import (
     tile_stack_size,
     validate_config,
 )
-from engine.tiles import BASE_TILE_COUNTS, encounter_trigger, get_tile_def
+from engine.tiles import BASE_TILE_COUNTS, get_tile_def
 from engine.types import (
     Coord,
     DevCardType,
+    GameOutcome,
+    GamePhase,
     HexType,
     PlayerColor,
     ResourceType,
@@ -35,7 +36,7 @@ _DEV_DECK_TEMPLATE: tuple[DevCardType, ...] = (
     *(DevCardType.YEAR_OF_PLENTY,) * 2,
     *(DevCardType.MONOPOLY,) * 2,
 )
-_OFFER_SIZE = 3
+OFFER_SIZE = 3
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,9 @@ class PlayerState:
     resources: tuple[ResourceType, ...]
     dev_cards: tuple[DevCardType, ...]
     home_perk_used: bool = False
+    claimed_resource_die_this_round: bool = False
+    is_exhausted: bool = False
+    pending_exhaustion_discard: bool = False
 
 
 @dataclass(frozen=True)
@@ -76,16 +80,35 @@ class ObjectiveToken:
 
 
 @dataclass(frozen=True)
+class ResourceDie:
+    """State of a single rolled resource die for the current round."""
+
+    die_id: str
+    value: int
+    claimed_by: PlayerColor | None = None
+
+
+@dataclass(frozen=True)
+class RobberRollSummary:
+    """Summary of the most recent start-of-round robber die roll."""
+
+    die_value: int
+    action: str
+    from_coord: Coord | None
+    to_coord: Coord | None
+
+
+@dataclass(frozen=True)
 class GameState:
     """Complete immutable snapshot of a game."""
 
     config: GameConfig
     seed: int
     round_number: int
-    phase: str
+    phase: GamePhase
     board: tuple[PlacedTile, ...]
     players: tuple[PlayerState, ...]
-    robber_coord: Coord
+    robber_coord: Coord | None
     tile_offer: tuple[str, ...]
     tile_stack: tuple[str, ...]
     objective_tokens: tuple[ObjectiveToken, ...]
@@ -93,6 +116,14 @@ class GameState:
     dev_deck: tuple[DevCardType, ...]
     first_player_index: int
     active_player_index: int
+    outcome: GameOutcome = GameOutcome.NONE
+    rng_step: int = 0
+    actions_remaining: int = 0
+    exploration_placed_count: int = 0
+    turns_completed_this_round: int = 0
+    resource_dice: tuple[ResourceDie, ...] = ()
+    last_robber_roll: RobberRollSummary | None = None
+    pending_hazard_players: tuple[int, ...] = ()
 
 
 def _expanded_base_pool() -> tuple[str, ...]:
@@ -150,14 +181,7 @@ def _deal_starting_dev_cards(
 
 
 def blocked_encounter_coords(state: GameState) -> frozenset[Coord]:
-    """Return coords that encounter tiles may not be placed orthogonally next to.
-
-    Args:
-        state: Current game state snapshot.
-
-    Returns:
-        Frozenset of protected coordinates (players, homes, settlements, river ends).
-    """
+    """Return coords that encounter tiles may not be placed orthogonally next to."""
     player_coords = {player.coord for player in state.players}
     home_coords = {tile.coord for tile in state.board if tile.home_owner is not None}
     settlement_coords = {
@@ -170,14 +194,7 @@ def blocked_encounter_coords(state: GameState) -> frozenset[Coord]:
 
 
 def new_game(config: GameConfig) -> GameState:
-    """Create a new deterministic GameState from a GameConfig.
-
-    Args:
-        config: Game setup options and difficulty tuning flags.
-
-    Returns:
-        Initialized immutable GameState ready for play.
-    """
+    """Create a new deterministic GameState from a GameConfig."""
     normalized = validate_config(config)
     seed = (
         normalized.seed
@@ -210,8 +227,8 @@ def new_game(config: GameConfig) -> GameState:
     )
     unshuffled_stack = (*remaining_monasteries, *chosen_non_monasteries)
     shuffled_stack = tuple(rng.sample(unshuffled_stack, len(unshuffled_stack)))
-    tile_offer = shuffled_stack[:_OFFER_SIZE]
-    tile_stack = shuffled_stack[_OFFER_SIZE:]
+    tile_offer = shuffled_stack[:OFFER_SIZE]
+    tile_stack = shuffled_stack[OFFER_SIZE:]
 
     objective_values = tuple(
         rng.sample(_OBJECTIVE_TOKEN_POOL, objective_token_count(normalized)),
@@ -263,7 +280,7 @@ def new_game(config: GameConfig) -> GameState:
         config=normalized,
         seed=seed,
         round_number=1,
-        phase="exploration",
+        phase=GamePhase.START_OF_ROUND,
         board=board,
         players=players,
         robber_coord=lake_coord,
@@ -280,14 +297,7 @@ def new_game(config: GameConfig) -> GameState:
 def legal_placements_for_offer(
     state: GameState,
 ) -> tuple[tuple[tuple[Coord, int], ...], ...]:
-    """Return legal (coord, rotation) placements for each tile in the offer row.
-
-    Args:
-        state: Current game state snapshot.
-
-    Returns:
-        Tuple aligned with state.tile_offer containing valid (Coord, rotation) pairs.
-    """
+    """Return legal (coord, rotation) placements for each tile in the offer row."""
     blocked = blocked_encounter_coords(state)
     return tuple(
         legal_placements(
@@ -296,77 +306,4 @@ def legal_placements_for_offer(
             blocked_encounter_coords=blocked,
         )
         for tile_id in state.tile_offer
-    )
-
-
-def place_offer_tile(
-    state: GameState,
-    offer_index: int,
-    coord: Coord,
-    rotation: int,
-) -> GameState:
-    """Place a tile from the offer row on the board, spawning a token if needed.
-
-    Args:
-        state: Current game state snapshot.
-        offer_index: Index of the selected tile within state.tile_offer.
-        coord: Target grid coordinate on the board.
-        rotation: Clockwise rotation in degrees (0, 90, 180, or 270).
-
-    Returns:
-        Updated immutable GameState with the tile placed and offer refilled.
-
-    Raises:
-        ValueError: If offer_index is out of range or placement is illegal.
-    """
-    if not (0 <= offer_index < len(state.tile_offer)):
-        msg = f"Invalid offer_index {offer_index}"
-        raise ValueError(msg)
-    tile_id = state.tile_offer[offer_index]
-    tile_def = get_tile_def(tile_id)
-    blocked = blocked_encounter_coords(state)
-    if not can_place_tile(
-        state.board,
-        tile_def,
-        coord,
-        rotation,
-        blocked_encounter_coords=blocked,
-    ):
-        msg = (
-            f"Illegal placement for {tile_id} at ({coord.x}, {coord.y}) rot={rotation}"
-        )
-        raise ValueError(msg)
-
-    should_spawn_token = encounter_trigger(tile_def) is not None and bool(
-        state.encounter_pool,
-    )
-    encounter_token = state.encounter_pool[0] if should_spawn_token else None
-    remaining_encounters = (
-        state.encounter_pool[1:] if should_spawn_token else state.encounter_pool
-    )
-
-    placed_tile = PlacedTile(
-        coord=coord,
-        tile_id=tile_id,
-        rotation=rotation,
-        encounter_token=encounter_token,
-        encounter_revealed=False,
-    )
-    remaining_offer = tuple(
-        item for idx, item in enumerate(state.tile_offer) if idx != offer_index
-    )
-    if state.tile_stack:
-        new_offer = (state.tile_stack[0], *remaining_offer)
-        new_stack = state.tile_stack[1:]
-    else:
-        new_offer = remaining_offer
-        new_stack = ()
-
-    return replace(
-        state,
-        board=(*state.board, placed_tile),
-        tile_offer=new_offer,
-        tile_stack=new_stack,
-        encounter_pool=remaining_encounters,
-        active_player_index=(state.active_player_index + 1) % len(state.players),
     )

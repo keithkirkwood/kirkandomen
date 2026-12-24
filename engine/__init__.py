@@ -1,5 +1,21 @@
 """Pure, theme-neutral rules engine built on Carcassonne and Catan components."""
 
+from engine.actions import (
+    channel_hexes,
+    claim_resource_die,
+    end_player_turn,
+    fast_travel_player,
+    forage_tile,
+    legal_actions_summary,
+    mend_meeple,
+    move_player,
+    place_offer_tile,
+    recover_from_exhaustion,
+    resolve_exhaustion_discard,
+    resolve_robber_hazard,
+    start_round,
+    trade_resource,
+)
 from engine.board import PlacedTile, can_place_tile, generate_river, legal_placements
 from engine.config import GameConfig, PlayerSpec, validate_config
 from engine.serialization import state_from_dict, state_to_dict, tile_def_to_dict
@@ -8,14 +24,22 @@ from engine.setup import (
     HexState,
     ObjectiveToken,
     PlayerState,
+    ResourceDie,
+    RobberRollSummary,
     blocked_encounter_coords,
     legal_placements_for_offer,
     new_game,
-    place_offer_tile,
 )
 from engine.themes import DEFAULT_THEME_ID, list_themes, load_theme
 from engine.tiles import TILE_REGISTRY, TileDataset, get_tile_def, load_tile_dataset
-from engine.types import Coord, Direction, EdgeType, TileDef
+from engine.types import (
+    Coord,
+    Direction,
+    EdgeType,
+    GameOutcome,
+    GamePhase,
+    TileDef,
+)
 
 __all__ = [
     "DEFAULT_THEME_ID",
@@ -24,27 +48,44 @@ __all__ = [
     "Direction",
     "EdgeType",
     "GameConfig",
+    "GameOutcome",
+    "GamePhase",
     "GameState",
     "HexState",
     "ObjectiveToken",
     "PlacedTile",
     "PlayerSpec",
     "PlayerState",
+    "ResourceDie",
+    "RobberRollSummary",
     "TileDataset",
     "TileDef",
     "blocked_encounter_coords",
     "can_place_tile",
+    "channel_hexes",
+    "claim_resource_die",
+    "end_player_turn",
+    "fast_travel_player",
+    "forage_tile",
     "generate_river",
     "get_tile_def",
+    "legal_actions_summary",
     "legal_placements",
     "legal_placements_for_offer",
     "list_themes",
     "load_theme",
     "load_tile_dataset",
+    "mend_meeple",
+    "move_player",
     "new_game",
     "place_offer_tile",
+    "recover_from_exhaustion",
+    "resolve_exhaustion_discard",
+    "resolve_robber_hazard",
+    "start_round",
     "state_from_dict",
     "state_to_dict",
     "tile_def_to_dict",
+    "trade_resource",
     "validate_config",
 ]

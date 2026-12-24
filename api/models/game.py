@@ -1,4 +1,4 @@
-"""Pydantic schemas for game setup, themes, tile catalog, and placement endpoints."""
+"""Pydantic schemas for game setup, themes, tile catalog, and action endpoints."""
 
 from typing import Any, Literal
 
@@ -28,6 +28,14 @@ class PlaceTileRequest(BaseModel):
     rotation: Literal[0, 90, 180, 270]
 
 
+class ActionRequest(BaseModel):
+    """Generic stateless action request carrying current state and parameters."""
+
+    state: dict[str, Any]
+    action: str
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
 class PlacementOption(BaseModel):
     """A single legal placement coordinate and clockwise rotation."""
 
@@ -37,10 +45,11 @@ class PlacementOption(BaseModel):
 
 
 class GameResponse(BaseModel):
-    """Response payload containing serialized state and legal offer placements."""
+    """Response payload containing serialized state and legal actions."""
 
     state: dict[str, Any]
     legal_placements_by_offer: list[list[PlacementOption]]
+    legal_actions: dict[str, Any]
 
 
 class TileCatalogResponse(BaseModel):

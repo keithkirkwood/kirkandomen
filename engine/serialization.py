@@ -4,11 +4,20 @@ from typing import Any
 
 from engine.board import PlacedTile
 from engine.config import GameConfig, PlayerSpec
-from engine.setup import GameState, HexState, ObjectiveToken, PlayerState
+from engine.setup import (
+    GameState,
+    HexState,
+    ObjectiveToken,
+    PlayerState,
+    ResourceDie,
+    RobberRollSummary,
+)
 from engine.tiles import encounter_trigger
 from engine.types import (
     Coord,
     DevCardType,
+    GameOutcome,
+    GamePhase,
     HexType,
     PlayerColor,
     ResourceType,
@@ -18,14 +27,7 @@ from engine.types import (
 
 
 def tile_def_to_dict(tile_def: TileDef) -> dict[str, Any]:
-    """Serialize a TileDef into a JSON-compatible dictionary.
-
-    Args:
-        tile_def: Tile definition to serialize.
-
-    Returns:
-        JSON-serializable dictionary describing the tile.
-    """
+    """Serialize a TileDef into a JSON-compatible dictionary."""
     trigger = encounter_trigger(tile_def)
     return {
         "tile_id": tile_def.tile_id,
@@ -179,6 +181,9 @@ def _player_to_dict(player: PlayerState) -> dict[str, Any]:
         "resources": [resource.value for resource in player.resources],
         "dev_cards": [card.value for card in player.dev_cards],
         "home_perk_used": player.home_perk_used,
+        "claimed_resource_die_this_round": player.claimed_resource_die_this_round,
+        "is_exhausted": player.is_exhausted,
+        "pending_exhaustion_discard": player.pending_exhaustion_discard,
     }
 
 
@@ -194,6 +199,11 @@ def _player_from_dict(data: dict[str, Any]) -> PlayerState:
         resources=tuple(ResourceType(item) for item in data["resources"]),
         dev_cards=tuple(DevCardType(item) for item in data["dev_cards"]),
         home_perk_used=bool(data.get("home_perk_used", False)),
+        claimed_resource_die_this_round=bool(
+            data.get("claimed_resource_die_this_round", False),
+        ),
+        is_exhausted=bool(data.get("is_exhausted", False)),
+        pending_exhaustion_discard=bool(data.get("pending_exhaustion_discard", False)),
     )
 
 
@@ -219,23 +229,73 @@ def _objective_token_from_dict(data: dict[str, Any]) -> ObjectiveToken:
     )
 
 
+def _resource_die_to_dict(die: ResourceDie) -> dict[str, Any]:
+    return {
+        "die_id": die.die_id,
+        "value": die.value,
+        "claimed_by": die.claimed_by.value if die.claimed_by is not None else None,
+    }
+
+
+def _resource_die_from_dict(data: dict[str, Any]) -> ResourceDie:
+    return ResourceDie(
+        die_id=str(data["die_id"]),
+        value=int(data["value"]),
+        claimed_by=(
+            PlayerColor(data["claimed_by"])
+            if data.get("claimed_by") is not None
+            else None
+        ),
+    )
+
+
+def _robber_roll_to_dict(summary: RobberRollSummary) -> dict[str, Any]:
+    return {
+        "die_value": summary.die_value,
+        "action": summary.action,
+        "from_coord": (
+            _coord_to_dict(summary.from_coord)
+            if summary.from_coord is not None
+            else None
+        ),
+        "to_coord": (
+            _coord_to_dict(summary.to_coord) if summary.to_coord is not None else None
+        ),
+    }
+
+
+def _robber_roll_from_dict(data: dict[str, Any]) -> RobberRollSummary:
+    return RobberRollSummary(
+        die_value=int(data["die_value"]),
+        action=str(data["action"]),
+        from_coord=(
+            _coord_from_dict(data["from_coord"])
+            if data.get("from_coord") is not None
+            else None
+        ),
+        to_coord=(
+            _coord_from_dict(data["to_coord"])
+            if data.get("to_coord") is not None
+            else None
+        ),
+    )
+
+
 def state_to_dict(state: GameState) -> dict[str, Any]:
-    """Serialize a GameState into a JSON-compatible dictionary.
-
-    Args:
-        state: Immutable game state snapshot to serialize.
-
-    Returns:
-        JSON-serializable dictionary representation of state.
-    """
+    """Serialize a GameState into a JSON-compatible dictionary."""
     return {
         "config": _config_to_dict(state.config),
         "seed": state.seed,
         "round_number": state.round_number,
-        "phase": state.phase,
+        "phase": state.phase.value,
+        "outcome": state.outcome.value,
         "board": [_placed_tile_to_dict(tile) for tile in state.board],
         "players": [_player_to_dict(player) for player in state.players],
-        "robber_coord": _coord_to_dict(state.robber_coord),
+        "robber_coord": (
+            _coord_to_dict(state.robber_coord)
+            if state.robber_coord is not None
+            else None
+        ),
         "tile_offer": list(state.tile_offer),
         "tile_stack": list(state.tile_stack),
         "objective_tokens": [
@@ -245,26 +305,35 @@ def state_to_dict(state: GameState) -> dict[str, Any]:
         "dev_deck": [card.value for card in state.dev_deck],
         "first_player_index": state.first_player_index,
         "active_player_index": state.active_player_index,
+        "rng_step": state.rng_step,
+        "actions_remaining": state.actions_remaining,
+        "exploration_placed_count": state.exploration_placed_count,
+        "turns_completed_this_round": state.turns_completed_this_round,
+        "resource_dice": [_resource_die_to_dict(die) for die in state.resource_dice],
+        "last_robber_roll": (
+            _robber_roll_to_dict(state.last_robber_roll)
+            if state.last_robber_roll is not None
+            else None
+        ),
+        "pending_hazard_players": list(state.pending_hazard_players),
     }
 
 
 def state_from_dict(data: dict[str, Any]) -> GameState:
-    """Deserialize a GameState from a JSON-compatible dictionary.
-
-    Args:
-        data: Serialized game state dictionary.
-
-    Returns:
-        Reconstructed immutable GameState instance.
-    """
+    """Deserialize a GameState from a JSON-compatible dictionary."""
     return GameState(
         config=_config_from_dict(data["config"]),
         seed=int(data["seed"]),
         round_number=int(data["round_number"]),
-        phase=str(data["phase"]),
+        phase=GamePhase(data["phase"]),
+        outcome=GameOutcome(data.get("outcome", GameOutcome.NONE.value)),
         board=tuple(_placed_tile_from_dict(item) for item in data["board"]),
         players=tuple(_player_from_dict(item) for item in data["players"]),
-        robber_coord=_coord_from_dict(data["robber_coord"]),
+        robber_coord=(
+            _coord_from_dict(data["robber_coord"])
+            if data.get("robber_coord") is not None
+            else None
+        ),
         tile_offer=tuple(str(item) for item in data["tile_offer"]),
         tile_stack=tuple(str(item) for item in data["tile_stack"]),
         objective_tokens=tuple(
@@ -274,4 +343,19 @@ def state_from_dict(data: dict[str, Any]) -> GameState:
         dev_deck=tuple(DevCardType(item) for item in data["dev_deck"]),
         first_player_index=int(data["first_player_index"]),
         active_player_index=int(data["active_player_index"]),
+        rng_step=int(data.get("rng_step", 0)),
+        actions_remaining=int(data.get("actions_remaining", 0)),
+        exploration_placed_count=int(data.get("exploration_placed_count", 0)),
+        turns_completed_this_round=int(data.get("turns_completed_this_round", 0)),
+        resource_dice=tuple(
+            _resource_die_from_dict(item) for item in data.get("resource_dice", [])
+        ),
+        last_robber_roll=(
+            _robber_roll_from_dict(data["last_robber_roll"])
+            if data.get("last_robber_roll") is not None
+            else None
+        ),
+        pending_hazard_players=tuple(
+            int(item) for item in data.get("pending_hazard_players", [])
+        ),
     )
