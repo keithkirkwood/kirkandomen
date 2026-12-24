@@ -121,41 +121,26 @@ Vercel supports FastAPI natively via `api/main.py` and installs dependencies fro
    vercel
    ```
 
-If you prefer explicit routing so Vercel's CDN always serves `frontend/` directly and routes `/api/*` to FastAPI, add a `vercel.json` at the repo root:
+If you prefer explicit routing so Vercel's CDN serves `frontend/` directly, bundles `engine/data/**`, and rewrites `/api/*` to FastAPI, add a `vercel.json` at the repo root:
 
 ```json
 {
-  "version": 2,
-  "builds": [
-    {
-      "src": "api/main.py",
-      "use": "@vercel/python"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/api/(.*)",
-      "dest": "api/main.py"
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "outputDirectory": "frontend",
+    "functions": {
+        "api/main.py": {
+            "includeFiles": "engine/data/**"
+        }
     },
-    {
-      "src": "/docs",
-      "dest": "api/main.py"
-    },
-    {
-      "src": "/openapi.json",
-      "dest": "api/main.py"
-    },
-    {
-      "src": "/(.*)\\.(css|js|html|svg|png|jpg|ico|json)",
-      "dest": "/frontend/$1.$2"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/frontend/index.html"
-    }
-  ]
+    "rewrites": [
+        { "source": "/api/(.*)", "destination": "/api/main" },
+        { "source": "/docs", "destination": "/api/main" },
+        { "source": "/openapi.json", "destination": "/api/main" }
+    ]
 }
 ```
+
+> **Note:** Without legacy `builds`, Vercel scans all `.py` files under `api/` as potential serverless endpoints. If a preview deploy warns about helper modules (`api/routers/`, `api/models/`), move them under `backend/` and keep a one-line `api/index.py` that imports `app` (`from backend.main import app`), pointing `functions` and `rewrites` to `/api/index`.
 
 ### Option 2: Standard Python Host (Render, Fly.io, Railway, self-hosted)
 
