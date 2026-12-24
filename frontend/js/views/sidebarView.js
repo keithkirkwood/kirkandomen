@@ -1,9 +1,5 @@
 import { html } from "lit-html";
-import {
-    playerColorHex,
-    renderBlackMeepleIcon,
-    renderTileGraphic,
-} from "./tileSvg.js";
+import { playerColorHex, renderBlackMeepleIcon, renderTileGraphic } from "./tileSvg.js";
 
 const capitalize = (text) =>
     text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}` : "";
@@ -15,7 +11,7 @@ const offerSlotLabel = (idx, total, terms) => {
     if (idx === total - 1) {
         return terms?.oldest_slot ?? "Oldest";
     }
-    return terms?.middle_slot ?? "Middle";
+    return "";
 };
 
 const countUniqueCoords = (options) =>
@@ -55,6 +51,7 @@ const renderOfferCard = ({
     const tileDef = catalog[tileId];
     const displayRotation = isSelected ? rotation : 0;
     const spotCount = countUniqueCoords(legalOptions);
+    const slotLabel = offerSlotLabel(idx, total, theme?.terms);
     const handleClick = () => onSelect(idx);
     return html`
         <button
@@ -62,7 +59,12 @@ const renderOfferCard = ({
             class=${isSelected ? "horizon-card horizon-card--selected" : "horizon-card"}
             @click=${handleClick}
         >
-            <span class="horizon-label">${offerSlotLabel(idx, total, theme?.terms)}</span>
+            <span
+                class="horizon-label"
+                aria-hidden=${slotLabel === "" ? "true" : "false"}
+            >
+                ${slotLabel || "\u00a0"}
+            </span>
             <svg class="horizon-svg" viewBox="0 0 100 100">
                 ${renderTileGraphic(tileDef, displayRotation, theme)}
             </svg>
@@ -116,48 +118,46 @@ const renderOfferSection = ({
                 )}
             </div>
             <div class="horizon-controls">
-                <button type="button" @click=${onRotate}>Rotate 90° (R)</button>
-                <span class="meta-pill">${ui.rotation}°</span>
+                <button type="button" @click=${onRotate}>Rotate (R)</button>
             </div>
-            ${
-                selectedTileDef
-                    ? html`
-                          <div class="selected-summary">
-                              <strong>${selectedTileDef.name}</strong>
-                              <span>
-                                  ${currentRotationCount} legal spots at
-                                  ${ui.rotation}°
-                              </span>
-                              ${
-                                  triggerLabel
-                                      ? html`
-                                            <span class="omen-tag">
-                                                ${terms.spawns_encounter_prefix ?? "Spawns"}
-                                                ${terms.encounter ?? "Encounter"}
-                                                (${triggerLabel})
-                                            </span>
-                                        `
-                                      : null
-                              }
-                          </div>
-                      `
-                    : null
-            }
+            ${selectedTileDef
+                ? html`
+                      <div class="selected-summary">
+                          <strong>${selectedTileDef.name}</strong>
+                          <span>
+                              ${currentRotationCount} legal
+                              ${currentRotationCount === 1 ? "spot" : "spots"}
+                          </span>
+                          ${triggerLabel
+                              ? html`
+                                    <span class="omen-tag">
+                                        ${terms.spawns_encounter_prefix ?? "Spawns"}
+                                        ${terms.encounter ?? "Encounter"}
+                                        (${triggerLabel})
+                                    </span>
+                                `
+                              : null}
+                      </div>
+                  `
+                : null}
         </section>
     `;
 };
 
 const renderObjectiveSection = (state, theme) => {
     const terms = theme?.terms ?? {};
+    const count = state.objective_tokens.length;
+    const unitLabel =
+        count === 1
+            ? (terms.objective_unit ?? "Token")
+            : (terms.objective_units_plural ?? "Tokens");
     return html`
         <section class="panel-section">
             <div class="section-header">
                 <h2 class="section-title">
                     ${terms.objective_display ?? "Objective Display"}
                 </h2>
-                <span class="meta-pill">
-                    ${state.objective_tokens.length} ${terms.objective_unit ?? "Tokens"}
-                </span>
+                <span class="meta-pill">${count} ${unitLabel}</span>
             </div>
             <div class="loch-row">
                 ${state.objective_tokens.map(
@@ -198,27 +198,26 @@ const renderPlayerCard = (player, idx, activePlayerIndex, theme) => {
                 ${player.hexes.map(
                     (hexState) => html`
                         <span class="holding-chip">
-                            ${theme?.hexes?.[hexState.hex_type] ?? capitalize(hexState.hex_type)}:
+                            ${theme?.hexes?.[hexState.hex_type] ??
+                            capitalize(hexState.hex_type)}:
                             ${hexState.standing_meeples}↑
                         </span>
                     `,
                 )}
             </div>
-            ${
-                player.dev_cards.length > 0
-                    ? html`
-                          <div class="charm-row">
-                              ${terms.dev_cards_plural ?? "Dev Cards"}:
-                              ${player.dev_cards
-                                  .map(
-                                      (card) =>
-                                          theme?.dev_cards?.[card] ?? capitalize(card),
-                                  )
-                                  .join(", ")}
-                          </div>
-                      `
-                    : null
-            }
+            ${player.dev_cards.length > 0
+                ? html`
+                      <div class="charm-row">
+                          ${terms.dev_cards_plural ?? "Dev Cards"}:
+                          ${player.dev_cards
+                              .map(
+                                  (card) =>
+                                      theme?.dev_cards?.[card] ?? capitalize(card),
+                              )
+                              .join(", ")}
+                      </div>
+                  `
+                : null}
         </div>
     `;
 };
@@ -249,43 +248,41 @@ export const renderSidebarView = ({
     return html`
         <aside class="sidebar">
             ${renderStatusBanner(game, onRetry)}
-            ${
-                state
-                    ? html`
-                          ${renderOfferSection({
-                              state,
-                              catalog,
-                              theme,
-                              legalByOffer: game.legalPlacementsByOffer,
-                              ui,
-                              onSelectOffer,
-                              onRotate,
-                          })}
-                          ${renderObjectiveSection(state, theme)}
-                          <section class="panel-section">
-                              <div class="section-header">
-                                  <h2 class="section-title">
-                                      ${terms.players_section ?? "Players"}
-                                  </h2>
-                                  <span class="meta-pill">
-                                      ${terms.encounters_plural ?? "Tokens"} left:
-                                      ${state.encounter_pool.length}
-                                  </span>
-                              </div>
-                              <div class="players-list">
-                                  ${state.players.map((player, idx) =>
-                                      renderPlayerCard(
-                                          player,
-                                          idx,
-                                          state.active_player_index,
-                                          theme,
-                                      ),
-                                  )}
-                              </div>
-                          </section>
-                      `
-                    : null
-            }
+            ${state
+                ? html`
+                      ${renderOfferSection({
+                          state,
+                          catalog,
+                          theme,
+                          legalByOffer: game.legalPlacementsByOffer,
+                          ui,
+                          onSelectOffer,
+                          onRotate,
+                      })}
+                      ${renderObjectiveSection(state, theme)}
+                      <section class="panel-section">
+                          <div class="section-header">
+                              <h2 class="section-title">
+                                  ${terms.players_section ?? "Players"}
+                              </h2>
+                              <span class="meta-pill">
+                                  ${terms.encounters_plural ?? "Tokens"} left:
+                                  ${state.encounter_pool.length}
+                              </span>
+                          </div>
+                          <div class="players-list">
+                              ${state.players.map((player, idx) =>
+                                  renderPlayerCard(
+                                      player,
+                                      idx,
+                                      state.active_player_index,
+                                      theme,
+                                  ),
+                              )}
+                          </div>
+                      </section>
+                  `
+                : null}
         </aside>
     `;
 };

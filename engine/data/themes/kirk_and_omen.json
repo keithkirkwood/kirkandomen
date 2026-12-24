@@ -10,6 +10,7 @@
         "tile_stack_short": "Stack",
         "objective_display": "Loch Display",
         "objective_unit": "Host",
+        "objective_units_plural": "Hosts",
         "objective_unit_full": "Mirk Host",
         "objective_sealed": "Sealed",
         "objective_sealed_tooltip": "Sealed Mirk Host token (face-down)",
@@ -27,7 +28,6 @@
         "players_section": "Players & Halls",
         "reserve_label": "Reserve",
         "newest_slot": "Newest",
-        "middle_slot": "Middle",
         "oldest_slot": "Oldest",
         "spawns_encounter_prefix": "Spawns"
     },

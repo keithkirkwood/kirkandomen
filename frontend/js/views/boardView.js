@@ -159,7 +159,7 @@ export const renderBoardView = ({
         selectedTileDef && currentRotationSpots.length === 0 && otherOrientationCount > 0
             ? `Press R to rotate — ${otherOrientationCount} spots in other orientations`
             : selectedTileDef
-              ? `Drag to pan · Scroll to zoom · R to rotate (${ui.rotation}°)`
+              ? "Drag to pan · Scroll to zoom · R to rotate"
               : `All ${offerLabel} tiles placed`;
     const hintClass =
         currentRotationSpots.length === 0 && otherOrientationCount > 0

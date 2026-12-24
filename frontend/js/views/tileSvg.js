@@ -139,9 +139,9 @@ const renderRiverSegments = (tileDef, theme) => {
         <g>
             ${segments.map(
                 (seg) => svg`
-                    <path d=${segmentPath(seg)} fill="none" stroke=${outer} stroke-width="26" stroke-linecap="round" />
-                    <path d=${segmentPath(seg)} fill="none" stroke=${main} stroke-width="21" stroke-linecap="round" />
-                    <path d=${segmentPath(seg)} fill="none" stroke=${highlight} stroke-width="6" stroke-linecap="round" opacity="0.7" />
+                    <path d=${segmentPath(seg)} fill="none" stroke=${outer} stroke-width="26" stroke-linecap="butt" />
+                    <path d=${segmentPath(seg)} fill="none" stroke=${main} stroke-width="21" stroke-linecap="butt" />
+                    <path d=${segmentPath(seg)} fill="none" stroke=${highlight} stroke-width="6" stroke-linecap="butt" opacity="0.7" />
                 `,
             )}
             ${
@@ -246,14 +246,16 @@ export const renderTileGraphic = (tileDef, rotation = 0, theme = null) => {
         : paletteValue("field_land", theme);
     const cityGroups = tileDef.city_groups ?? [];
     return svg`
-        <g transform="rotate(${rotation} 50 50)">
-            <rect width="100" height="100" fill=${fieldFill} />
-            ${renderRiverSegments(tileDef, theme)}
-            ${cityGroups.map((group) => renderCityGroup(group, theme))}
-            ${renderRoadSegments(tileDef, theme)}
-            ${renderFeatures(tileDef)}
-            <rect x="0.75" y="0.75" width="98.5" height="98.5" fill="none" stroke="#243026" stroke-width="1.5" />
-        </g>
+        <svg x="0" y="0" width="100" height="100" viewBox="0 0 100 100" overflow="hidden">
+            <g transform="rotate(${rotation} 50 50)">
+                <rect width="100" height="100" fill=${fieldFill} />
+                ${renderRiverSegments(tileDef, theme)}
+                ${cityGroups.map((group) => renderCityGroup(group, theme))}
+                ${renderRoadSegments(tileDef, theme)}
+                ${renderFeatures(tileDef)}
+                <rect x="0.75" y="0.75" width="98.5" height="98.5" fill="none" stroke="#243026" stroke-width="1.5" />
+            </g>
+        </svg>
     `;
 };
 

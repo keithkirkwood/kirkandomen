@@ -116,10 +116,10 @@ Vercel supports FastAPI natively via `api/main.py` and installs dependencies fro
 
 1. **Via GitHub (Dashboard):** Push the repo to GitHub, import it in the Vercel Dashboard, and deploy. Vercel auto-detects the FastAPI `app` in `api/main.py` and promotes static assets from `StaticFiles` where eligible.
 2. **Via CLI:**
-   ```bash
-   npm install -g vercel
-   vercel
-   ```
+    ```bash
+    npm install -g vercel
+    vercel
+    ```
 
 If you prefer explicit routing so Vercel's CDN serves `frontend/` directly, bundles `engine/data/**`, and rewrites `/api/*` to FastAPI, add a `vercel.json` at the repo root:
 
@@ -142,7 +142,7 @@ If you prefer explicit routing so Vercel's CDN serves `frontend/` directly, bund
 
 > **Note:** Without legacy `builds`, Vercel scans all `.py` files under `api/` as potential serverless endpoints. If a preview deploy warns about helper modules (`api/routers/`, `api/models/`), move them under `backend/` and keep a one-line `api/index.py` that imports `app` (`from backend.main import app`), pointing `functions` and `rewrites` to `/api/index`.
 
-### Option 2: Standard Python Host (Render, Fly.io, Railway, self-hosted)
+### Option 2: Standard Python Host (self-hosted)
 
 Install `requirements.txt` and run:
 
@@ -165,19 +165,19 @@ All player-facing names, labels, difficulty knob descriptions, and SVG colours l
 - **Rename terms:** Edit values in `engine/data/themes/kirk_and_omen.json` without changing any Python or JS code.
 - **Add a new theme / reskin:** Drop a new `<theme_id>.json` file (matching `[a-z0-9_-]+`) into `engine/data/themes/` covering every key for `vp_cards`, `hexes`, `resources`, `dev_cards`, `encounter_triggers`, `difficulty_knobs`, `terms`, and `palette`.
 - **API endpoints:**
-  - `GET /api/themes` — lists available theme pack IDs and the default theme.
-  - `GET /api/theme?theme_id=<id>` — returns the requested theme pack JSON.
+    - `GET /api/themes` — lists available theme pack IDs and the default theme.
+    - `GET /api/theme?theme_id=<id>` — returns the requested theme pack JSON.
 
 ## API Endpoints
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/api/health` | Health check (`{"status": "ok"}`) |
-| `GET` | `/api/tiles` | Tile catalog metadata keyed by `tile_id` |
-| `GET` | `/api/themes` | Available theme IDs and default theme |
-| `GET` | `/api/theme?theme_id=...` | Theme pack display strings and palette |
-| `POST` | `/api/game/new` | Create a new game from `GameConfig` options |
-| `POST` | `/api/game/place-tile` | Validate and apply an offer tile placement |
+| Method | Path                      | Description                                 |
+| ------ | ------------------------- | ------------------------------------------- |
+| `GET`  | `/api/health`             | Health check (`{"status": "ok"}`)           |
+| `GET`  | `/api/tiles`              | Tile catalog metadata keyed by `tile_id`    |
+| `GET`  | `/api/themes`             | Available theme IDs and default theme       |
+| `GET`  | `/api/theme?theme_id=...` | Theme pack display strings and palette      |
+| `POST` | `/api/game/new`           | Create a new game from `GameConfig` options |
+| `POST` | `/api/game/place-tile`    | Validate and apply an offer tile placement  |
 
 ## Project Status
 
