@@ -472,4 +472,120 @@ describe("views", () => {
         activeDice[0].click();
         expect(onAction).toHaveBeenCalledWith("claim_die", { die_id: "die_1" });
     });
+
+    it("renderSidebarView preserves each offer tile rotation when unselected", () => {
+        const container = document.createElement("div");
+        render(
+            renderSidebarView({
+                game: {
+                    state: makeState({ phase: "exploration" }),
+                    legalPlacementsByOffer: [[], [], []],
+                    legalActions: {},
+                    status: "success",
+                    error: null,
+                },
+                catalog,
+                theme,
+                ui: baseUi({
+                    selectedOfferIndex: 1,
+                    offerRotations: [90, 180, 270],
+                    rotation: 180,
+                }),
+                onRetry: vi.fn(),
+                onSelectOffer: vi.fn(),
+                onRotate: vi.fn(),
+                onAction: vi.fn(),
+                onUi: vi.fn(),
+                onToggleDiscard: vi.fn(),
+                onNewGame: vi.fn(),
+            }),
+            container,
+        );
+
+        const transforms = [
+            ...container.querySelectorAll('.horizon-svg g[transform^="rotate"]'),
+        ].map((el) => el.getAttribute("transform"));
+        expect(transforms).toEqual([
+            "rotate(90 50 50)",
+            "rotate(180 50 50)",
+            "rotate(270 50 50)",
+        ]);
+    });
+
+    it("renderBoardView prompts for New Game when idle with no active state", () => {
+        const onOpenConfig = vi.fn();
+        const container = document.createElement("div");
+
+        render(
+            renderBoardView({
+                game: { state: null, status: "idle", error: null },
+                catalog,
+                theme,
+                ui: baseUi(),
+                isDragging: false,
+                onPointerDown: vi.fn(),
+                onWheel: vi.fn(),
+                onZoomIn: vi.fn(),
+                onZoomOut: vi.fn(),
+                onResetView: vi.fn(),
+                onHoverCoord: vi.fn(),
+                onPlaceTile: vi.fn(),
+                onMovePlayer: vi.fn(),
+                onFastTravel: vi.fn(),
+                onOpenConfig,
+            }),
+            container,
+        );
+
+        expect(container.textContent).not.toContain("Loading");
+        expect(container.textContent).toContain("New Game");
+        const button = container.querySelector("button");
+        button.click();
+        expect(onOpenConfig).toHaveBeenCalledTimes(1);
+    });
+
+    it("renderHeaderView swaps New Game for Abandon Game while in progress", () => {
+        const onAbandonGame = vi.fn();
+        const container = document.createElement("div");
+
+        render(
+            renderHeaderView({
+                game: { state: null },
+                theme,
+                ui: baseUi(),
+                canUndo: false,
+                onToggleConfig: vi.fn(),
+                onUndo: vi.fn(),
+                onUpdateDraft: vi.fn(),
+                onStartGame: vi.fn(),
+                onAbandonGame,
+            }),
+            container,
+        );
+        expect(container.textContent).toContain("New Game");
+        expect(container.textContent).not.toContain("New Game / Config");
+        expect(container.textContent).not.toContain("Abandon Game");
+
+        render(
+            renderHeaderView({
+                game: { state: makeState({ phase: "exploration" }) },
+                theme,
+                ui: baseUi(),
+                canUndo: false,
+                onToggleConfig: vi.fn(),
+                onUndo: vi.fn(),
+                onUpdateDraft: vi.fn(),
+                onStartGame: vi.fn(),
+                onAbandonGame,
+            }),
+            container,
+        );
+        expect(container.textContent).not.toContain("New Game");
+        const abandonBtn = [...container.querySelectorAll("button")].find(
+            (btn) => btn.textContent.trim() === "Abandon Game",
+        );
+        expect(abandonBtn).toBeTruthy();
+        abandonBtn.click();
+        expect(onAbandonGame).toHaveBeenCalledTimes(1);
+    });
 });

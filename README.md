@@ -34,7 +34,7 @@ kirkandomen/
 │       ├── store.js                # nanostores state, undo stack, localStorage save
 │       └── views/                  # Pure lit-html (html/svg) view modules
 ├── tests/
-│   ├── test_*.py                   # pytest suite for engine/ and api/
+│   ├── test_*.py                   # Pytest suite for engine/ and api/
 │   └── js/                         # Vitest unit tests for frontend/js/
 ├── vitest.config.js                # Vitest + happy-dom configuration
 ├── Makefile                        # Shortcuts for dev server, tests, linters, formatting
@@ -82,7 +82,7 @@ Then open:
 - **Player Turns (2 actions + free actions):** Toggle **Move** or **Fast Travel** and click a highlighted destination tile on the board; use **Forage**, **Channel**, **Mend**, or **Recover** (when exhausted) from the sidebar; claim 1 unclaimed **Resource Die** per round or **Trade** with a co-located ally as free actions; then click **End Turn** (selecting discards if over your hand limit)
 - **Pan & zoom:** Drag the board to pan, scroll to zoom, or use the bottom-left zoom controls / **Reset View**
 - **Undo:** Click **Undo** in the header to step back through prior actions
-- **New Game / Config:** Open **New Game / Config** to set player count (2–4), an optional deterministic RNG seed, and toggle difficulty knobs (Easy Mode, extra objective token, smaller tile stack, tight hand limit, starting dev card, faster clock)
+- **New Game & Abandon Game:** Open **New Game** to set player count (2–4), an optional deterministic RNG seed, and toggle difficulty knobs (Easy Mode, extra objective token, smaller tile stack, tight hand limit, starting dev card, faster clock); click **Abandon Game** during play to clear the saved game and return to setup
 
 In-progress games are automatically saved in the browser's `localStorage` so refreshing the page preserves the board.
 
@@ -92,8 +92,8 @@ In-progress games are automatically saved in the browser's `localStorage` so ref
 
 ```bash
 make check          # Run format check, all linters, and all unit tests
-make test           # Run pytest and Vitest suites
-make test-py        # Run Python unit tests (pytest)
+make test           # Run Pytest and Vitest suites
+make test-py        # Run Python unit tests (Pytest)
 make test-js        # Run JavaScript unit tests (Vitest)
 make lint           # Run Ruff and ESLint
 make lint-py        # Lint Python code with Ruff
@@ -211,7 +211,7 @@ All player-facing names, labels, difficulty knob descriptions, and SVG colours l
 
 ## Project Status
 
-- [x] **Phase 1:** Data-driven tile & theme loaders, core placement engine, River generator, stateless FastAPI backend, interactive SVG board viewer with pan/zoom/rotate/undo, and `pytest` + `Vitest` test suites.
+- [x] **Phase 1:** Data-driven tile & theme loaders, core placement engine, River generator, stateless FastAPI backend, interactive SVG board viewer with pan/zoom/rotate/undo, and `Pytest` + `Vitest` test suites.
 - [x] **Phase 2:** Full round loop (robber die & hazard/exhaustion, resource dice, exploration turn gating, player actions—Move/Bridges/Fast Travel/Forage/Channel/Mend/Recover/Trade—hand limits, and end-of-round cleanup).
 - [ ] **Phase 3:** Encounters, risk die, objective unsealing & joint reckoning, upgrades, dev cards, and VP card / hex abilities.
 - [ ] **Phase 4:** Playtest polish, player-chosen VP card (Role) & hex (Holding) selection, interactive Home (Hall) placement, action log, state export/import, and production deployment config.

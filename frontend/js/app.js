@@ -12,14 +12,17 @@ import {
     $history,
     $theme,
     $ui,
+    abandonGame,
     applyMoveResponse,
     applyNewGameResponse,
     loadSavedGame,
     resetViewport,
     restoreSavedGame,
     rotateSelectedClockwise,
+    selectOfferIndex,
     setCatalog,
     setGameError,
+    setGameIdle,
     setGameLoading,
     setTheme,
     toggleDiscardIndex,
@@ -87,7 +90,7 @@ const handlePlaceTile = async (x, y, rotation) => {
             y,
             rotation,
         });
-        applyMoveResponse(response);
+        applyMoveResponse(response, { placedOfferIndex: offerIndex });
     } catch (error) {
         setGameError(error.message);
     }
@@ -115,7 +118,7 @@ const handleRetry = async () => {
         }
     }
     if (!$game.get().state) {
-        await handleStartNewGame();
+        setGameIdle();
     } else {
         $game.set({ ...$game.get(), status: "success", error: null });
     }
@@ -189,7 +192,7 @@ const handleKeyDown = (event) => {
             const idx = Number(event.key) - 1;
             const offerLength = state.tile_offer?.length ?? 0;
             if (idx < offerLength) {
-                updateUi({ selectedOfferIndex: idx, hoveredCoord: null });
+                selectOfferIndex(idx);
             }
             break;
         }
@@ -217,6 +220,7 @@ const renderApp = () => {
                     onUndo: undoLastMove,
                     onUpdateDraft: updateDraftConfig,
                     onStartGame: handleStartNewGame,
+                    onAbandonGame: abandonGame,
                 })}
                 ${renderBoardView({
                     game,
@@ -233,6 +237,7 @@ const renderApp = () => {
                     onPlaceTile: handlePlaceTile,
                     onMovePlayer: (x, y) => handleAction("move", { x, y }),
                     onFastTravel: (x, y) => handleAction("fast_travel", { x, y }),
+                    onOpenConfig: () => updateUi({ configOpen: true }),
                 })}
                 ${renderSidebarView({
                     game,
@@ -240,13 +245,13 @@ const renderApp = () => {
                     theme,
                     ui,
                     onRetry: handleRetry,
-                    onSelectOffer: (idx) =>
-                        updateUi({ selectedOfferIndex: idx, hoveredCoord: null }),
+                    onSelectOffer: (idx) => selectOfferIndex(idx),
                     onRotate: rotateSelectedClockwise,
                     onAction: handleAction,
                     onUi: updateUi,
                     onToggleDiscard: toggleDiscardIndex,
                     onNewGame: handleStartNewGame,
+                    onOpenConfig: () => updateUi({ configOpen: true }),
                 })}
             </div>
         `,
@@ -276,7 +281,7 @@ const bootstrap = async () => {
         restoreSavedGame(saved);
         return;
     }
-    await handleStartNewGame();
+    setGameIdle();
 };
 
 bootstrap();

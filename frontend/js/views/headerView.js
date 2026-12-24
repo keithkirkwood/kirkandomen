@@ -93,6 +93,7 @@ const renderConfigPanel = (draftConfig, theme, onUpdateDraft, onStartGame) => {
  * @param {function(): void} options.onUndo - Undo button handler.
  * @param {function(object): void} options.onUpdateDraft - Draft config patch handler.
  * @param {function(): void} options.onStartGame - New-game submission handler.
+ * @param {function(): void} [options.onAbandonGame] - Abandon current game handler.
  * @returns {object} lit-html template result.
  */
 export const renderHeaderView = ({
@@ -104,9 +105,11 @@ export const renderHeaderView = ({
     onUndo,
     onUpdateDraft,
     onStartGame,
+    onAbandonGame,
 }) => {
     const state = game.state;
     const title = theme?.title ?? "Game";
+    const isInProgress = Boolean(state) && state.phase !== "game_over";
     return html`
         <header class="app-header">
             <div class="header-bar">
@@ -121,7 +124,6 @@ export const renderHeaderView = ({
                                   <span class="meta-pill meta-pill--accent">
                                       ${theme?.phases?.[state.phase] ?? state.phase}
                                   </span>
-                                  <span class="meta-pill">Seed ${state.seed}</span>
                                   <span class="meta-pill">
                                       Tiles: ${state.board.length}
                                   </span>
@@ -138,9 +140,23 @@ export const renderHeaderView = ({
                     >
                         Undo
                     </button>
-                    <button type="button" @click=${onToggleConfig}>
-                        ${ui.configOpen ? "Close Setup" : "New Game / Config"}
-                    </button>
+                    ${
+                        isInProgress
+                            ? html`
+                                  <button
+                                      type="button"
+                                      class="btn-danger"
+                                      @click=${onAbandonGame}
+                                  >
+                                      Abandon Game
+                                  </button>
+                              `
+                            : html`
+                                  <button type="button" @click=${onToggleConfig}>
+                                      ${ui.configOpen ? "Close Setup" : "New Game"}
+                                  </button>
+                              `
+                    }
                 </div>
             </div>
             ${

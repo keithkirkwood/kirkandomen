@@ -596,13 +596,12 @@ const renderOfferCard = ({
     theme,
     isExploring,
     selectedIndex,
-    rotation,
+    tileRotation,
     legalOptions,
     onSelect,
 }) => {
     const isSelected = isExploring && idx === selectedIndex;
     const tileDef = catalog[tileId];
-    const displayRotation = isSelected ? rotation : 0;
     const spotCount = countUniqueCoords(legalOptions);
     const slotLabel = offerSlotLabel(idx, total, theme?.terms);
     const handleClick = () => {
@@ -624,7 +623,7 @@ const renderOfferCard = ({
                 ${slotLabel || "\u00a0"}
             </span>
             <svg class="horizon-svg" viewBox="0 0 100 100">
-                ${renderTileGraphic(tileDef, displayRotation, theme)}
+                ${renderTileGraphic(tileDef, tileRotation, theme)}
             </svg>
             ${
                 isExploring
@@ -652,8 +651,10 @@ const renderOfferSection = ({
     const selectedOptions = isExploring
         ? (legalByOffer[ui.selectedOfferIndex] ?? [])
         : [];
+    const selectedRotation =
+        ui.offerRotations?.[ui.selectedOfferIndex] ?? ui.rotation ?? 0;
     const currentRotationCount = selectedOptions.filter(
-        (opt) => opt.rotation === ui.rotation,
+        (opt) => opt.rotation === selectedRotation,
     ).length;
     const triggerKey = selectedTileDef?.encounter_trigger;
     const triggerLabel = triggerKey
@@ -688,7 +689,9 @@ const renderOfferSection = ({
                         theme,
                         isExploring,
                         selectedIndex: ui.selectedOfferIndex,
-                        rotation: ui.rotation,
+                        tileRotation:
+                            ui.offerRotations?.[idx] ??
+                            (idx === ui.selectedOfferIndex ? (ui.rotation ?? 0) : 0),
                         legalOptions: legalByOffer[idx] ?? [],
                         onSelect: onSelectOffer,
                     }),
@@ -860,6 +863,7 @@ const renderPlayerCard = (player, idx, state, theme) => {
  * @param {(patch: object) => void} props.onUi Partial UI update callback.
  * @param {(index: number, maxCount: number) => void} props.onToggleDiscard Toggle discard index callback.
  * @param {() => void} props.onNewGame Start new game callback.
+ * @param {() => void} [props.onOpenConfig] Open New Game setup panel callback.
  * @returns {object} lit-html template result.
  */
 export const renderSidebarView = ({
@@ -874,6 +878,7 @@ export const renderSidebarView = ({
     onUi,
     onToggleDiscard,
     onNewGame,
+    onOpenConfig,
 }) => {
     const state = game.state;
     const terms = theme?.terms ?? {};
@@ -945,7 +950,24 @@ export const renderSidebarView = ({
                               </div>
                           </section>
                       `
-                    : null
+                    : game.status !== "loading" && game.status !== "error"
+                      ? html`
+                            <section class="panel-section">
+                                <h2 class="section-title">No Active Game</h2>
+                                <p class="panel-copy">
+                                    Click New Game to pick player count and difficulty
+                                    options.
+                                </p>
+                                <button
+                                    type="button"
+                                    class="btn-primary full-width"
+                                    @click=${onOpenConfig}
+                                >
+                                    New Game
+                                </button>
+                            </section>
+                        `
+                      : null
             }
         </aside>
     `;

@@ -204,6 +204,7 @@ const buildHint = ({
  * @param {(x: number, y: number, rotation: number) => void} props.onPlaceTile Tile placement callback.
  * @param {(x: number, y: number) => void} props.onMovePlayer Move destination callback.
  * @param {(x: number, y: number) => void} props.onFastTravel Fast travel destination callback.
+ * @param {() => void} [props.onOpenConfig] Open New Game setup panel callback.
  * @returns {object} lit-html template result.
  */
 export const renderBoardView = ({
@@ -221,22 +222,47 @@ export const renderBoardView = ({
     onPlaceTile,
     onMovePlayer,
     onFastTravel,
+    onOpenConfig,
 }) => {
     const state = game.state;
     const title = theme?.title ?? "Board";
     if (!state) {
+        if (game.status === "loading") {
+            return html`
+                <main class="board-viewport">
+                    <div class="board-hint">Loading ${title}…</div>
+                </main>
+            `;
+        }
         return html`
-            <main class="board-viewport">
-                <div class="board-hint">Loading ${title} board…</div>
+            <main class="board-viewport board-viewport--empty">
+                <div class="board-empty">
+                    <h2 class="board-empty-title">${title}</h2>
+                    <p class="panel-copy">
+                        Choose players and options to begin a new game.
+                    </p>
+                    <button
+                        type="button"
+                        class="btn-primary"
+                        @click=${onOpenConfig}
+                    >
+                        New Game
+                    </button>
+                </div>
             </main>
         `;
     }
 
     const isExploring = state.phase === "exploration";
+    const selectedRotation =
+        ui.offerRotations?.[ui.selectedOfferIndex] ?? ui.rotation ?? 0;
     const offerOptions = isExploring
         ? (game.legalPlacementsByOffer[ui.selectedOfferIndex] ?? [])
         : [];
-    const currentRotationSpots = uniqueCoordsForRotation(offerOptions, ui.rotation);
+    const currentRotationSpots = uniqueCoordsForRotation(
+        offerOptions,
+        selectedRotation,
+    );
     const selectedTileId = isExploring ? state.tile_offer[ui.selectedOfferIndex] : null;
     const selectedTileDef = selectedTileId ? catalog[selectedTileId] : null;
     const moveTargets =
@@ -292,7 +318,7 @@ export const renderBoardView = ({
                     renderLegalSlot({
                         option,
                         selectedTileDef,
-                        rotation: ui.rotation,
+                        rotation: selectedRotation,
                         hoveredCoord: ui.hoveredCoord,
                         theme,
                         onHover: onHoverCoord,

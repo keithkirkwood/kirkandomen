@@ -37,6 +37,7 @@ export const $history = atom([]);
 
 export const $ui = atom({
     selectedOfferIndex: 0,
+    offerRotations: [0, 0, 0],
     rotation: 0,
     zoom: 1,
     panX: 0,
@@ -45,6 +46,41 @@ export const $ui = atom({
     draftConfig: { ...DEFAULT_DRAFT_CONFIG },
     ...TRANSIENT_UI_RESET,
 });
+
+const getOfferRotation = (ui, index) =>
+    ui.offerRotations?.[index] ??
+    (index === ui.selectedOfferIndex ? (ui.rotation ?? 0) : 0);
+
+const computeNextOfferRotations = ({ prevState, nextState, ui, options }) => {
+    const prevOffer = prevState?.tile_offer ?? [];
+    const nextOffer = nextState?.tile_offer ?? [];
+    const current = Array.from({ length: prevOffer.length }, (_, idx) =>
+        getOfferRotation(ui, idx),
+    );
+    if (options.placedOfferIndex !== undefined) {
+        const remaining = current.filter((_, idx) => idx !== options.placedOfferIndex);
+        if (nextOffer.length === prevOffer.length) {
+            return [0, ...remaining];
+        }
+        return remaining.slice(0, nextOffer.length);
+    }
+    if (
+        prevState?.phase === "player_turns" &&
+        nextState?.phase === "start_of_round"
+    ) {
+        const discardCount = prevState?.config?.faster_clock ? 2 : 1;
+        const kept =
+            discardCount < current.length
+                ? current.slice(0, current.length - discardCount)
+                : [];
+        const drawnCount = Math.max(0, nextOffer.length - kept.length);
+        return [...Array(drawnCount).fill(0), ...kept].slice(0, nextOffer.length);
+    }
+    if (current.length === nextOffer.length) {
+        return current;
+    }
+    return Array.from({ length: nextOffer.length }, (_, idx) => current[idx] ?? 0);
+};
 
 const readSavedSnapshot = () => {
     try {
@@ -69,6 +105,14 @@ const readSavedSnapshot = () => {
 const writeSavedSnapshot = (snapshot) => {
     try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+        // Ignore storage quota or private-mode errors.
+    }
+};
+
+const clearSavedSnapshot = () => {
+    try {
+        window.localStorage.removeItem(STORAGE_KEY);
     } catch {
         // Ignore storage quota or private-mode errors.
     }
@@ -110,6 +154,40 @@ export const setGameLoading = () => {
 };
 
 /**
+ * Mark the `$game` store as idle while preserving existing state.
+ */
+export const setGameIdle = () => {
+    $game.set({ ...$game.get(), status: "idle", error: null });
+};
+
+/**
+ * Clear the saved game from storage and return to the idle welcome screen.
+ */
+export const abandonGame = () => {
+    clearSavedSnapshot();
+    $history.set([]);
+    $game.set({
+        status: "idle",
+        state: null,
+        legalPlacementsByOffer: [],
+        legalActions: null,
+        error: null,
+    });
+    const ui = $ui.get();
+    $ui.set({
+        ...ui,
+        selectedOfferIndex: 0,
+        offerRotations: [0, 0, 0],
+        rotation: 0,
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        configOpen: false,
+        ...TRANSIENT_UI_RESET,
+    });
+};
+
+/**
  * Record an error message in the `$game` store.
  * @param {string} message Human-readable error message.
  */
@@ -137,6 +215,7 @@ export const applyNewGameResponse = (response) => {
     $ui.set({
         ...ui,
         selectedOfferIndex: 0,
+        offerRotations: [0, 0, 0],
         rotation: 0,
         zoom: 1,
         panX: 0,
@@ -144,20 +223,25 @@ export const applyNewGameResponse = (response) => {
         configOpen: false,
         ...TRANSIENT_UI_RESET,
     });
-    writeSavedSnapshot(snapshot);
+    writeSavedSnapshot({ ...snapshot, offerRotations: [0, 0, 0] });
 };
 
 /**
  * Push the current snapshot onto undo history and apply an action response.
  * @param {object} response API response containing updated state and legal actions.
+ * @param {object} [options] Optional transition context.
+ * @param {number} [options.placedOfferIndex] Offer index placed, if any.
  */
-export const applyMoveResponse = (response) => {
+export const applyMoveResponse = (response, options = {}) => {
     const current = $game.get();
+    const ui = $ui.get();
+    const prevOfferRotations = [...(ui.offerRotations ?? [0, 0, 0])];
     if (current.state) {
         const previousSnapshot = {
             state: current.state,
             legalPlacementsByOffer: current.legalPlacementsByOffer,
             legalActions: current.legalActions,
+            offerRotations: prevOfferRotations,
         };
         $history.set([...$history.get(), previousSnapshot]);
     }
@@ -167,16 +251,23 @@ export const applyMoveResponse = (response) => {
         ...nextSnapshot,
         error: null,
     });
-    const ui = $ui.get();
     const offerLength = nextSnapshot.state?.tile_offer?.length ?? 0;
     const clampedIndex =
         offerLength > 0 ? Math.min(ui.selectedOfferIndex, offerLength - 1) : 0;
+    const nextOfferRotations = computeNextOfferRotations({
+        prevState: current.state,
+        nextState: nextSnapshot.state,
+        ui,
+        options,
+    });
     $ui.set({
         ...ui,
         selectedOfferIndex: clampedIndex,
+        offerRotations: nextOfferRotations,
+        rotation: nextOfferRotations[clampedIndex] ?? 0,
         ...TRANSIENT_UI_RESET,
     });
-    writeSavedSnapshot(nextSnapshot);
+    writeSavedSnapshot({ ...nextSnapshot, offerRotations: nextOfferRotations });
 };
 
 /**
@@ -191,6 +282,15 @@ export const restoreSavedGame = (snapshot) => {
         legalPlacementsByOffer: snapshot.legalPlacementsByOffer,
         legalActions: snapshot.legalActions,
         error: null,
+    });
+    const offerRotations = Array.isArray(snapshot.offerRotations)
+        ? snapshot.offerRotations
+        : [0, 0, 0];
+    const ui = $ui.get();
+    $ui.set({
+        ...ui,
+        offerRotations,
+        rotation: offerRotations[ui.selectedOfferIndex] ?? 0,
     });
 };
 
@@ -211,8 +311,21 @@ export const undoLastMove = () => {
         legalActions: previousSnapshot.legalActions,
         error: null,
     });
-    $ui.set({ ...$ui.get(), ...TRANSIENT_UI_RESET });
-    writeSavedSnapshot(previousSnapshot);
+    const ui = $ui.get();
+    const offerRotations = Array.isArray(previousSnapshot.offerRotations)
+        ? previousSnapshot.offerRotations
+        : [0, 0, 0];
+    const offerLength = previousSnapshot.state?.tile_offer?.length ?? 0;
+    const clampedIndex =
+        offerLength > 0 ? Math.min(ui.selectedOfferIndex, offerLength - 1) : 0;
+    $ui.set({
+        ...ui,
+        selectedOfferIndex: clampedIndex,
+        offerRotations,
+        rotation: offerRotations[clampedIndex] ?? 0,
+        ...TRANSIENT_UI_RESET,
+    });
+    writeSavedSnapshot({ ...previousSnapshot, offerRotations });
 };
 
 /**
@@ -253,11 +366,34 @@ export const updateDraftConfig = (patch) => {
 };
 
 /**
+ * Select an offer tile slot and sync `rotation` to that slot's saved orientation.
+ * @param {number} index Offer row index to select.
+ */
+export const selectOfferIndex = (index) => {
+    const ui = $ui.get();
+    updateUi({
+        selectedOfferIndex: index,
+        rotation: getOfferRotation(ui, index),
+        hoveredCoord: null,
+    });
+};
+
+/**
  * Rotate the currently selected offer tile 90 degrees clockwise.
  */
 export const rotateSelectedClockwise = () => {
     const ui = $ui.get();
-    updateUi({ rotation: (ui.rotation + 90) % 360 });
+    const idx = ui.selectedOfferIndex;
+    const nextRotation = (getOfferRotation(ui, idx) + 90) % 360;
+    const currentRotations = ui.offerRotations ?? [0, 0, 0];
+    const length = Math.max(currentRotations.length, idx + 1);
+    const nextOfferRotations = Array.from({ length }, (_, i) =>
+        i === idx ? nextRotation : getOfferRotation(ui, i),
+    );
+    updateUi({
+        offerRotations: nextOfferRotations,
+        rotation: nextRotation,
+    });
 };
 
 /**
