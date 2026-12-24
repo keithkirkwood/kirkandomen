@@ -97,6 +97,23 @@ const renderLegalSlot = ({
     `;
 };
 
+/**
+ * Render the interactive pan/zoom SVG board viewport and legal placement slots.
+ * @param {object} options - Board view rendering props.
+ * @param {object} options.game - Game store snapshot.
+ * @param {object} options.catalog - Tile metadata map keyed by tile_id.
+ * @param {object|null} options.theme - Active theme definition.
+ * @param {object} options.ui - UI state snapshot (selection, rotation, pan, zoom).
+ * @param {boolean} options.isDragging - Whether the user is actively panning.
+ * @param {function(PointerEvent): void} options.onPointerDown - Pan start handler.
+ * @param {function(WheelEvent): void} options.onWheel - Scroll zoom handler.
+ * @param {function(): void} options.onZoomIn - Zoom-in button handler.
+ * @param {function(): void} options.onZoomOut - Zoom-out button handler.
+ * @param {function(): void} options.onResetView - Viewport reset button handler.
+ * @param {function((object|null)): void} options.onHoverCoord - Slot hover handler.
+ * @param {function(number, number, number): void} options.onPlaceTile - Tile placement handler.
+ * @returns {object} lit-html template result.
+ */
 export const renderBoardView = ({
     game,
     catalog,

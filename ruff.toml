@@ -6,6 +6,7 @@ select = [
     "A",      # flake8-builtins
     "B",      # flake8-bugbear
     "C",      # mccabe (C90), flake8-comprehensions (C4)
+    "D",      # pydocstyle
     "E",      # pycodestyle errors
     "F",      # Pyflakes
     "G",      # flake8-logging-format
@@ -17,12 +18,6 @@ select = [
     "ARG",    # flake8-unused-arguments
     "BLE",    # flake8-blind-except
     "COM",    # flake8-commas
-    "D101",   # pydocstyle: undocumented-public-class
-    "D102",   # pydocstyle: undocumented-public-method
-    "D103",   # pydocstyle: undocumented-public-function
-    "D104",   # pydocstyle: undocumented-public-package
-    "D106",   # pydocstyle: undocumented-public-nested-class
-    "D107",   # pydocstyle: undocumented-public-init
     "FBT",    # flake8-boolean-trap
     "FLY",    # flynt
     "ICN",    # flake8-import-conventions
@@ -39,6 +34,9 @@ select = [
     "TID",    # flake8-tidy-imports
     "YTT",    # flake8-2020
 ]
+
+[lint.pydocstyle]
+convention = "google"
 
 [lint.per-file-ignores]
 "tests/**/*.py" = [

@@ -150,7 +150,14 @@ def _deal_starting_dev_cards(
 
 
 def blocked_encounter_coords(state: GameState) -> frozenset[Coord]:
-    """Return coords that encounter tiles may not be placed orthogonally next to."""
+    """Return coords that encounter tiles may not be placed orthogonally next to.
+
+    Args:
+        state: Current game state snapshot.
+
+    Returns:
+        Frozenset of protected coordinates (players, homes, settlements, river ends).
+    """
     player_coords = {player.coord for player in state.players}
     home_coords = {tile.coord for tile in state.board if tile.home_owner is not None}
     settlement_coords = {
@@ -163,7 +170,14 @@ def blocked_encounter_coords(state: GameState) -> frozenset[Coord]:
 
 
 def new_game(config: GameConfig) -> GameState:
-    """Create a new deterministic GameState from a GameConfig."""
+    """Create a new deterministic GameState from a GameConfig.
+
+    Args:
+        config: Game setup options and difficulty tuning flags.
+
+    Returns:
+        Initialized immutable GameState ready for play.
+    """
     normalized = validate_config(config)
     seed = (
         normalized.seed
@@ -266,7 +280,14 @@ def new_game(config: GameConfig) -> GameState:
 def legal_placements_for_offer(
     state: GameState,
 ) -> tuple[tuple[tuple[Coord, int], ...], ...]:
-    """Return legal (coord, rotation) placements for each tile in the offer row."""
+    """Return legal (coord, rotation) placements for each tile in the offer row.
+
+    Args:
+        state: Current game state snapshot.
+
+    Returns:
+        Tuple aligned with state.tile_offer containing valid (Coord, rotation) pairs.
+    """
     blocked = blocked_encounter_coords(state)
     return tuple(
         legal_placements(
@@ -284,7 +305,20 @@ def place_offer_tile(
     coord: Coord,
     rotation: int,
 ) -> GameState:
-    """Place a tile from the offer row on the board, spawning a token if needed."""
+    """Place a tile from the offer row on the board, spawning a token if needed.
+
+    Args:
+        state: Current game state snapshot.
+        offer_index: Index of the selected tile within state.tile_offer.
+        coord: Target grid coordinate on the board.
+        rotation: Clockwise rotation in degrees (0, 90, 180, or 270).
+
+    Returns:
+        Updated immutable GameState with the tile placed and offer refilled.
+
+    Raises:
+        ValueError: If offer_index is out of range or placement is illegal.
+    """
     if not (0 <= offer_index < len(state.tile_offer)):
         msg = f"Invalid offer_index {offer_index}"
         raise ValueError(msg)

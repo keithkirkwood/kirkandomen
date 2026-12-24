@@ -19,6 +19,12 @@ const DEFAULT_PALETTE = {
     road_stroke: "#6d5c3e",
 };
 
+/**
+ * Resolve the display hex colour for a player colour key.
+ * @param {string} color - Internal player colour identifier.
+ * @param {object|null} theme - Active theme definition.
+ * @returns {string} CSS hex colour string.
+ */
 export const playerColorHex = (color, theme) =>
     theme?.palette?.players?.[color] ?? DEFAULT_PLAYER_COLORS[color] ?? "#d6a84f";
 
@@ -224,6 +230,13 @@ const renderFeatures = (tileDef) => svg`
     </g>
 `;
 
+/**
+ * Render the rotated SVG artwork for a single map tile definition.
+ * @param {object|null} tileDef - Tile metadata from the tile catalog.
+ * @param {number} [rotation] - Clockwise rotation in degrees (0/90/180/270).
+ * @param {object|null} [theme] - Active theme definition for palette colours.
+ * @returns {object} lit-html SVG template result.
+ */
 export const renderTileGraphic = (tileDef, rotation = 0, theme = null) => {
     if (!tileDef) {
         return svg`<rect width="100" height="100" fill="#3a4542" />`;
@@ -256,6 +269,10 @@ const renderMeeple = (cx, cy, fill, stroke = "#141918", scale = 1) => svg`
     </g>
 `;
 
+/**
+ * Render a standalone black meeple SVG icon for sealed objective tokens.
+ * @returns {object} lit-html SVG template result.
+ */
 export const renderBlackMeepleIcon = () => svg`
     <svg class="host-token-svg" viewBox="-12 -14 24 26" aria-hidden="true">
         ${renderMeeple(0, 0, "#101413", "#8a9994", 1)}
@@ -335,6 +352,14 @@ const renderRobberMarker = () => svg`
     </g>
 `;
 
+/**
+ * Render unrotated overlays (badges, homes, tokens, robber, meeples) on a tile.
+ * @param {object} placedTile - Placed tile state object.
+ * @param {Array<object>} playersOnTile - Player states currently on this tile.
+ * @param {boolean} hasRobber - Whether the robber occupies this tile.
+ * @param {object|null} theme - Active theme definition.
+ * @returns {object} lit-html SVG template result.
+ */
 export const renderTileOverlays = (placedTile, playersOnTile, hasRobber, theme) => svg`
     <g pointer-events="none">
         ${placedTile.river_index !== null ? renderRiverBadge(placedTile.river_index, theme) : null}

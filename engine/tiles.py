@@ -103,7 +103,17 @@ def _parse_base_tile(entry: dict[str, Any]) -> tuple[TileDef, int]:
 
 
 def load_tile_dataset(path: Path = DEFAULT_TILES_PATH) -> TileDataset:
-    """Load and validate an immutable TileDataset from a JSON file."""
+    """Load and validate an immutable TileDataset from a JSON file.
+
+    Args:
+        path: Path to the tile dataset JSON file.
+
+    Returns:
+        Immutable TileDataset containing river and base tile definitions.
+
+    Raises:
+        ValueError: If the dataset has duplicate IDs or invalid river endpoints.
+    """
     payload = json.loads(path.read_text(encoding="utf-8"))
 
     parsed_river = [_parse_river_tile(entry) for entry in payload["river_tiles"]]
@@ -145,7 +155,17 @@ TILE_REGISTRY: Mapping[str, TileDef] = _DEFAULT_DATASET.registry
 
 
 def get_tile_def(tile_id: str) -> TileDef:
-    """Look up a TileDef by its unique identifier."""
+    """Look up a TileDef by its unique identifier.
+
+    Args:
+        tile_id: Unique tile identifier in the registry.
+
+    Returns:
+        Matching TileDef definition.
+
+    Raises:
+        KeyError: If tile_id is not present in TILE_REGISTRY.
+    """
     if tile_id not in TILE_REGISTRY:
         msg = f"Unknown tile_id: {tile_id}"
         raise KeyError(msg)
@@ -156,7 +176,18 @@ def rotated_edges(
     tile_def: TileDef,
     rotation: int,
 ) -> tuple[EdgeType, EdgeType, EdgeType, EdgeType]:
-    """Return (N, E, S, W) edges after clockwise rotation by 0/90/180/270 degrees."""
+    """Return (N, E, S, W) edges after clockwise rotation by 0/90/180/270 degrees.
+
+    Args:
+        tile_def: Tile definition at rotation 0.
+        rotation: Clockwise angle in degrees (0, 90, 180, or 270).
+
+    Returns:
+        Tuple of rotated edge types ordered (N, E, S, W).
+
+    Raises:
+        ValueError: If rotation is not one of 0, 90, 180, or 270.
+    """
     if rotation not in VALID_ROTATIONS:
         msg = f"Invalid rotation {rotation}; expected one of {VALID_ROTATIONS}"
         raise ValueError(msg)
@@ -171,12 +202,28 @@ def rotated_edges(
 
 
 def edge_at(tile_def: TileDef, rotation: int, direction: Direction) -> EdgeType:
-    """Return the edge type facing direction after rotating tile_def clockwise."""
+    """Return the edge type facing direction after rotating tile_def clockwise.
+
+    Args:
+        tile_def: Tile definition at rotation 0.
+        rotation: Clockwise angle in degrees (0, 90, 180, or 270).
+        direction: Cardinal side to inspect after rotation.
+
+    Returns:
+        EdgeType facing the given direction.
+    """
     return rotated_edges(tile_def, rotation)[DIRECTIONS.index(direction)]
 
 
 def encounter_trigger(tile_def: TileDef) -> EncounterTrigger | None:
-    """Return the encounter trigger feature for a tile, or None if it has none."""
+    """Return the encounter trigger feature for a tile, or None if it has none.
+
+    Args:
+        tile_def: Tile definition to inspect.
+
+    Returns:
+        EncounterTrigger value for triggerable land tiles, otherwise None.
+    """
     if tile_def.is_river:
         return None
     if tile_def.has_monastery:
@@ -189,15 +236,36 @@ def encounter_trigger(tile_def: TileDef) -> EncounterTrigger | None:
 
 
 def has_city(tile_def: TileDef) -> bool:
-    """Return True if the tile contains at least one city feature."""
+    """Return True if the tile contains at least one city feature.
+
+    Args:
+        tile_def: Tile definition to inspect.
+
+    Returns:
+        True when city_groups is non-empty.
+    """
     return bool(tile_def.city_groups)
 
 
 def has_road(tile_def: TileDef) -> bool:
-    """Return True if the tile contains at least one road feature."""
+    """Return True if the tile contains at least one road feature.
+
+    Args:
+        tile_def: Tile definition to inspect.
+
+    Returns:
+        True when road_segments is non-empty.
+    """
     return bool(tile_def.road_segments)
 
 
 def is_open_field(tile_def: TileDef) -> bool:
-    """Return True if the tile is a land tile without a city."""
+    """Return True if the tile is a land tile without a city.
+
+    Args:
+        tile_def: Tile definition to inspect.
+
+    Returns:
+        True when the tile is neither a river tile nor contains a city.
+    """
     return not tile_def.is_river and not has_city(tile_def)

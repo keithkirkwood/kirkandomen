@@ -1,1 +1,1 @@
-"""Stateless FastAPI backend package for Kirk & Omen."""
+"""Stateless FastAPI backend package."""

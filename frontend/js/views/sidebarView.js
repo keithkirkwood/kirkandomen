@@ -223,6 +223,18 @@ const renderPlayerCard = (player, idx, activePlayerIndex, theme) => {
     `;
 };
 
+/**
+ * Render the sidebar with status banners, offer row, objectives, and players.
+ * @param {object} options - Sidebar view rendering props.
+ * @param {object} options.game - Game store snapshot.
+ * @param {object} options.catalog - Tile metadata map keyed by tile_id.
+ * @param {object|null} options.theme - Active theme definition.
+ * @param {object} options.ui - UI state snapshot.
+ * @param {function(): void} options.onRetry - Retry button handler for error state.
+ * @param {function(number): void} options.onSelectOffer - Offer tile selection handler.
+ * @param {function(): void} options.onRotate - Rotate button handler.
+ * @returns {object} lit-html template result.
+ */
 export const renderSidebarView = ({
     game,
     catalog,

@@ -1,1 +1,1 @@
-"""Pydantic request and response models for the Kirk & Omen API."""
+"""Pydantic request and response models for the API."""

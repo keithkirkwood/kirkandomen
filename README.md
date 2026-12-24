@@ -1,1 +1,202 @@
-# kirkandomen
+# Kirk & Omen
+
+A hot-seat cooperative digital prototype built on **Carcassonne** and **Catan** components, using the **FastAPI Nano Stack** (stateless Python backend + Vanilla ES modules with `lit-html` and `nanostores`, no bundler required).
+
+## Architecture
+
+The codebase separates **rules mechanics** (theme-neutral, using official Carcassonne and Catan terminology) from **theme presentation** (display names, labels, and colours):
+
+```text
+kirkandomen/
+├── engine/
+│   ├── data/
+│   │   ├── tiles.json              # River I (12) + BaseGame_C1 (72) tile definitions
+│   │   └── themes/
+│   │       └── kirk_and_omen.json  # Display names, labels, and colour palette
+│   ├── types.py                    # Immutable enums, Coord, TileDef, direction helpers
+│   ├── tiles.py                    # JSON tile loader and rotation/feature helpers
+│   ├── themes.py                   # Theme pack discovery and loader
+│   ├── config.py                   # GameConfig and difficulty tuning calculations
+│   ├── board.py                    # Edge matching, placement rules, River generator
+│   ├── setup.py                    # GameState, deterministic setup, tile placement
+│   └── serialization.py            # Pure JSON state serialization
+├── api/
+│   ├── main.py                     # FastAPI entrypoint & local StaticFiles mount
+│   ├── models/game.py              # Pydantic request/response schemas
+│   └── routers/game.py             # Stateless /api/* routes
+├── frontend/
+│   ├── index.html                  # Importmap (lit-html + nanostores) & entry point
+│   ├── css/styles.css
+│   └── js/
+│       ├── app.js                  # Bootstrap, subscriptions, pan/zoom, shortcuts
+│       ├── api.js                  # Centralised fetch() wrapper
+│       ├── store.js                # nanostores state, undo stack, localStorage save
+│       └── views/                  # Pure lit-html (html/svg) view modules
+├── tests/                          # pytest suite for engine/ and api/
+├── requirements.txt                # Runtime Python dependencies
+└── requirements-dev.txt            # Dev dependencies (black, pytest, httpx, ruff)
+```
+
+## Setup & Installation
+
+**Prerequisites:** Python 3.14 (matching `ruff.toml`; 3.10+ compatible with code syntax) and optionally Node.js/npm for JS linting.
+
+```bash
+# Create and activate a virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# Install runtime and development Python dependencies
+pip install -r requirements-dev.txt
+
+# (Optional) Install ESLint for frontend JS checks
+npm install
+```
+
+For production/deployment-only installs, use `pip install -r requirements.txt`.
+
+## Running the Game in the Browser
+
+Start the local FastAPI development server:
+
+```bash
+venv/bin/uvicorn api.main:app --reload
+```
+
+Then open:
+
+- **Game:** `http://127.0.0.1:8000`
+- **Interactive API docs (OpenAPI):** `http://127.0.0.1:8000/docs`
+
+### Controls
+
+- **Select offer tile:** Click a tile in the sidebar offer row, or press `1`, `2`, or `3`
+- **Rotate 90° clockwise:** Click **Rotate 90° (R)** or press `R`
+- **Place tile:** Click any highlighted legal slot on the board (hover for a preview)
+- **Pan & zoom:** Drag the board to pan, scroll to zoom, or use the bottom-left zoom controls / **Reset View**
+- **Undo:** Click **Undo** in the header to step back through prior placements
+- **New Game / Config:** Open **New Game / Config** to set player count (2–4), an optional deterministic RNG seed, and toggle difficulty knobs (Easy Mode, extra objective token, smaller tile stack, tight hand limit, starting dev card, faster clock)
+
+In-progress games are automatically saved in the browser's `localStorage` so refreshing the page preserves the board.
+
+## Running Tests & Quality Checks
+
+### Python
+
+```bash
+# Run the test suite
+venv/bin/python -m pytest -v
+
+# Check formatting with Black
+venv/bin/black --check engine api tests
+
+# Auto-format with Black
+venv/bin/black engine api tests
+
+# Lint with Ruff (linting only; formatting is handled by Black)
+venv/bin/ruff check engine api tests
+```
+
+### JavaScript
+
+```bash
+# Lint frontend JS with ESLint
+npx eslint frontend/js
+```
+
+JS/CSS/HTML formatting conventions live in `.prettierrc.toml` (4-space indentation, double quotes, semicolons, trailing commas, 88-char print width).
+
+## Deployment
+
+The API is **stateless**: each request carries the serialized game state JSON, and no server-side database or in-memory session store is required.
+
+### Option 1: Vercel (Recommended)
+
+Vercel supports FastAPI natively via `api/main.py` and installs dependencies from `requirements.txt`.
+
+1. **Via GitHub (Dashboard):** Push the repo to GitHub, import it in the Vercel Dashboard, and deploy. Vercel auto-detects the FastAPI `app` in `api/main.py` and promotes static assets from `StaticFiles` where eligible.
+2. **Via CLI:**
+   ```bash
+   npm install -g vercel
+   vercel
+   ```
+
+If you prefer explicit routing so Vercel's CDN always serves `frontend/` directly and routes `/api/*` to FastAPI, add a `vercel.json` at the repo root:
+
+```json
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/main.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "api/main.py"
+    },
+    {
+      "src": "/docs",
+      "dest": "api/main.py"
+    },
+    {
+      "src": "/openapi.json",
+      "dest": "api/main.py"
+    },
+    {
+      "src": "/(.*)\\.(css|js|html|svg|png|jpg|ico|json)",
+      "dest": "/frontend/$1.$2"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/frontend/index.html"
+    }
+  ]
+}
+```
+
+### Option 2: Standard Python Host (Render, Fly.io, Railway, self-hosted)
+
+Install `requirements.txt` and run:
+
+```bash
+uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}
+```
+
+FastAPI serves both `/api/*` and the `frontend/` static files from the same process.
+
+## Customizing Tiles & Themes
+
+### Tile Dataset (`engine/data/tiles.json`)
+
+The 12 River I tiles and 24 base Carcassonne tile types (72 total) are loaded from `engine/data/tiles.json` using 4-letter clockwise `NESW` edge codes (`F` = field, `R` = road, `C` = city, `V` = river). Edit this file to tune tile quantities or add new tile definitions.
+
+### Theme Packs (`engine/data/themes/`)
+
+All player-facing names, labels, difficulty knob descriptions, and SVG colours live in `engine/data/themes/kirk_and_omen.json`.
+
+- **Rename terms:** Edit values in `engine/data/themes/kirk_and_omen.json` without changing any Python or JS code.
+- **Add a new theme / reskin:** Drop a new `<theme_id>.json` file (matching `[a-z0-9_-]+`) into `engine/data/themes/` covering every key for `vp_cards`, `hexes`, `resources`, `dev_cards`, `encounter_triggers`, `difficulty_knobs`, `terms`, and `palette`.
+- **API endpoints:**
+  - `GET /api/themes` — lists available theme pack IDs and the default theme.
+  - `GET /api/theme?theme_id=<id>` — returns the requested theme pack JSON.
+
+## API Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Health check (`{"status": "ok"}`) |
+| `GET` | `/api/tiles` | Tile catalog metadata keyed by `tile_id` |
+| `GET` | `/api/themes` | Available theme IDs and default theme |
+| `GET` | `/api/theme?theme_id=...` | Theme pack display strings and palette |
+| `POST` | `/api/game/new` | Create a new game from `GameConfig` options |
+| `POST` | `/api/game/place-tile` | Validate and apply an offer tile placement |
+
+## Project Status
+
+- [x] **Phase 1:** Data-driven tile & theme loaders, core placement engine, River generator, stateless FastAPI backend, interactive SVG board viewer with pan/zoom/rotate/undo, and unit/API tests.
+- [ ] **Phase 2:** Full round loop (robber die, resource dice, exploration turn gating, player actions, hand limits, end-of-round cleanup).
+- [ ] **Phase 3:** Encounters, risk die, objective unsealing & joint reckoning, upgrades, dev cards, and VP card / hex abilities.
+- [ ] **Phase 4:** Playtest polish, action log, state export/import, and production deployment config.

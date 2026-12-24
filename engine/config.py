@@ -59,7 +59,17 @@ _DEFAULT_PLAYER_SPECS: tuple[PlayerSpec, ...] = (
 
 
 def default_player_specs(player_count: int) -> tuple[PlayerSpec, ...]:
-    """Return default distinct player specs for the requested player count (2-4)."""
+    """Return default distinct player specs for the requested player count (2-4).
+
+    Args:
+        player_count: Number of players (2, 3, or 4).
+
+    Returns:
+        Tuple of default PlayerSpec objects.
+
+    Raises:
+        ValueError: If player_count is not between 2 and 4.
+    """
     if player_count not in {2, 3, 4}:
         msg = f"player_count must be between 2 and 4, got {player_count}"
         raise ValueError(msg)
@@ -67,7 +77,17 @@ def default_player_specs(player_count: int) -> tuple[PlayerSpec, ...]:
 
 
 def validate_config(config: GameConfig) -> GameConfig:
-    """Validate and normalize a GameConfig, populating default specs if omitted."""
+    """Validate and normalize a GameConfig, populating default specs if omitted.
+
+    Args:
+        config: Raw game configuration to validate.
+
+    Returns:
+        Validated GameConfig with explicit player_specs populated.
+
+    Raises:
+        ValueError: If player count, uniqueness, or hex constraints are violated.
+    """
     if config.player_count not in {2, 3, 4}:
         msg = f"player_count must be between 2 and 4, got {config.player_count}"
         raise ValueError(msg)
@@ -92,7 +112,17 @@ def validate_config(config: GameConfig) -> GameConfig:
 
 
 def tile_stack_size(config: GameConfig) -> int:
-    """Return the initial tile stack size (including the 3 offer tiles)."""
+    """Return the initial tile stack size (including the 3 offer tiles).
+
+    Args:
+        config: Game configuration controlling player count and stack size.
+
+    Returns:
+        Total number of tiles dealt into the offer row and draw stack.
+
+    Raises:
+        ValueError: If config.player_count is unsupported.
+    """
     match config.player_count:
         case 2:
             base = 28
@@ -107,21 +137,50 @@ def tile_stack_size(config: GameConfig) -> int:
 
 
 def objective_token_count(config: GameConfig) -> int:
-    """Return the number of objective tokens placed on the side display."""
+    """Return the number of objective tokens placed on the side display.
+
+    Args:
+        config: Game configuration controlling player count and extra token flag.
+
+    Returns:
+        Number of sealed objective tokens created during setup.
+    """
     return config.player_count + (1 if config.extra_objective_token else 0)
 
 
 def robber_rating(config: GameConfig) -> int:
-    """Return the robber's encounter difficulty rating."""
+    """Return the robber's encounter difficulty rating.
+
+    Args:
+        config: Game configuration containing player_count.
+
+    Returns:
+        8 for 2 players, or 9 for 3-4 players.
+    """
     return 8 if config.player_count == 2 else 9
 
 
 def hand_limit(config: GameConfig, vp_card: VpCardType) -> int:
-    """Return the end-of-turn resource card hand limit for a VP card."""
+    """Return the end-of-turn resource card hand limit for a VP card.
+
+    Args:
+        config: Game configuration containing tight_hand_limit.
+        vp_card: Player's Victory Point card role.
+
+    Returns:
+        Maximum resource cards retained at end of turn.
+    """
     base = 6 if config.tight_hand_limit else 7
     return base + (2 if vp_card == VpCardType.MARKET else 0)
 
 
 def dev_card_limit(vp_card: VpCardType) -> int:
-    """Return the maximum number of development cards a VP card may hold."""
+    """Return the maximum number of development cards a VP card may hold.
+
+    Args:
+        vp_card: Player's Victory Point card role.
+
+    Returns:
+        3 for UNIVERSITY, or 2 for all other VP cards.
+    """
     return 3 if vp_card == VpCardType.UNIVERSITY else 2

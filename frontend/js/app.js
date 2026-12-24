@@ -1,3 +1,7 @@
+/**
+ * @file Application bootstrap, store subscriptions, and DOM event wiring.
+ */
+
 import { html, render } from "lit-html";
 import {
     createNewGame,

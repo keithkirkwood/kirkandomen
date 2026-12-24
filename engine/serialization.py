@@ -18,7 +18,14 @@ from engine.types import (
 
 
 def tile_def_to_dict(tile_def: TileDef) -> dict[str, Any]:
-    """Serialize a TileDef into a JSON-compatible dictionary."""
+    """Serialize a TileDef into a JSON-compatible dictionary.
+
+    Args:
+        tile_def: Tile definition to serialize.
+
+    Returns:
+        JSON-serializable dictionary describing the tile.
+    """
     trigger = encounter_trigger(tile_def)
     return {
         "tile_id": tile_def.tile_id,
@@ -213,7 +220,14 @@ def _objective_token_from_dict(data: dict[str, Any]) -> ObjectiveToken:
 
 
 def state_to_dict(state: GameState) -> dict[str, Any]:
-    """Serialize a GameState into a JSON-compatible dictionary."""
+    """Serialize a GameState into a JSON-compatible dictionary.
+
+    Args:
+        state: Immutable game state snapshot to serialize.
+
+    Returns:
+        JSON-serializable dictionary representation of state.
+    """
     return {
         "config": _config_to_dict(state.config),
         "seed": state.seed,
@@ -235,7 +249,14 @@ def state_to_dict(state: GameState) -> dict[str, Any]:
 
 
 def state_from_dict(data: dict[str, Any]) -> GameState:
-    """Deserialize a GameState from a JSON-compatible dictionary."""
+    """Deserialize a GameState from a JSON-compatible dictionary.
+
+    Args:
+        data: Serialized game state dictionary.
+
+    Returns:
+        Reconstructed immutable GameState instance.
+    """
     return GameState(
         config=_config_from_dict(data["config"]),
         seed=int(data["seed"]),

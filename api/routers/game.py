@@ -47,13 +47,21 @@ def _build_game_response(state: GameState) -> GameResponse:
 
 @router.get("/health")
 def health_check() -> dict[str, str]:
-    """Return a basic health status response."""
+    """Return a basic health status response.
+
+    Returns:
+        Dictionary with status set to ``"ok"``.
+    """
     return {"status": "ok"}
 
 
 @router.get("/tiles", response_model=TileCatalogResponse)
 def get_tiles() -> TileCatalogResponse:
-    """Return metadata for all River and base Carcassonne tile definitions."""
+    """Return metadata for all River and base Carcassonne tile definitions.
+
+    Returns:
+        TileCatalogResponse mapping each tile_id to serialized metadata.
+    """
     tiles = {
         tile_id: tile_def_to_dict(tile_def)
         for tile_id, tile_def in TILE_REGISTRY.items()
@@ -63,7 +71,11 @@ def get_tiles() -> TileCatalogResponse:
 
 @router.get("/themes", response_model=ThemeListResponse)
 def get_themes() -> ThemeListResponse:
-    """Return the available theme pack IDs and the default theme."""
+    """Return the available theme pack IDs and the default theme.
+
+    Returns:
+        ThemeListResponse listing theme IDs and default_theme.
+    """
     return ThemeListResponse(
         themes=list(list_themes()),
         default_theme=DEFAULT_THEME_ID,
@@ -72,7 +84,17 @@ def get_themes() -> ThemeListResponse:
 
 @router.get("/theme")
 def get_theme(theme_id: str = DEFAULT_THEME_ID) -> dict[str, Any]:
-    """Return the display strings and palette for the requested theme pack."""
+    """Return the display strings and palette for the requested theme pack.
+
+    Args:
+        theme_id: Theme pack identifier to load.
+
+    Returns:
+        Parsed theme JSON dictionary.
+
+    Raises:
+        HTTPException: 400 for invalid theme_id or 404 if theme does not exist.
+    """
     try:
         return load_theme(theme_id)
     except ValueError as exc:
@@ -83,7 +105,17 @@ def get_theme(theme_id: str = DEFAULT_THEME_ID) -> dict[str, Any]:
 
 @router.post("/game/new", response_model=GameResponse)
 def create_game(payload: NewGameRequest) -> GameResponse:
-    """Create a new stateless game from the requested configuration."""
+    """Create a new stateless game from the requested configuration.
+
+    Args:
+        payload: New game configuration options.
+
+    Returns:
+        GameResponse containing the initialized state and legal offer placements.
+
+    Raises:
+        HTTPException: 400 if the configuration is invalid.
+    """
     config = GameConfig(
         player_count=payload.player_count,
         seed=payload.seed,
@@ -103,7 +135,17 @@ def create_game(payload: NewGameRequest) -> GameResponse:
 
 @router.post("/game/place-tile", response_model=GameResponse)
 def place_tile(payload: PlaceTileRequest) -> GameResponse:
-    """Validate and apply an offer tile placement to the supplied game state."""
+    """Validate and apply an offer tile placement to the supplied game state.
+
+    Args:
+        payload: Current state and target offer tile placement parameters.
+
+    Returns:
+        GameResponse containing the updated state and legal offer placements.
+
+    Raises:
+        HTTPException: 400 if the state or placement is invalid.
+    """
     try:
         current_state = state_from_dict(payload.state)
         next_state = place_offer_tile(

@@ -114,7 +114,14 @@ class TileDef:
 
 
 def opposite_direction(direction: Direction) -> Direction:
-    """Return the opposite cardinal direction."""
+    """Return the opposite cardinal direction.
+
+    Args:
+        direction: Cardinal direction to invert.
+
+    Returns:
+        The opposite cardinal direction.
+    """
     match direction:
         case Direction.NORTH:
             return Direction.SOUTH
@@ -127,7 +134,18 @@ def opposite_direction(direction: Direction) -> Direction:
 
 
 def rotate_direction(direction: Direction, rotation: int) -> Direction:
-    """Rotate a cardinal direction clockwise by 0, 90, 180, or 270 degrees."""
+    """Rotate a cardinal direction clockwise by 0, 90, 180, or 270 degrees.
+
+    Args:
+        direction: Starting cardinal direction.
+        rotation: Clockwise angle in degrees (0, 90, 180, or 270).
+
+    Returns:
+        The rotated cardinal direction.
+
+    Raises:
+        ValueError: If rotation is not one of 0, 90, 180, or 270.
+    """
     if rotation not in VALID_ROTATIONS:
         msg = f"Invalid rotation {rotation}; expected one of {VALID_ROTATIONS}"
         raise ValueError(msg)
@@ -137,7 +155,15 @@ def rotate_direction(direction: Direction, rotation: int) -> Direction:
 
 
 def step_coord(coord: Coord, direction: Direction) -> Coord:
-    """Return the adjacent coordinate one step in the given direction."""
+    """Return the adjacent coordinate one step in the given direction.
+
+    Args:
+        coord: Starting grid coordinate.
+        direction: Cardinal direction to step.
+
+    Returns:
+        The adjacent coordinate after moving one tile.
+    """
     match direction:
         case Direction.NORTH:
             return Coord(coord.x, coord.y - 1)
@@ -150,5 +176,12 @@ def step_coord(coord: Coord, direction: Direction) -> Coord:
 
 
 def orthogonal_neighbors(coord: Coord) -> tuple[tuple[Direction, Coord], ...]:
-    """Return (direction, neighbor_coord) pairs for all four orthogonal neighbors."""
+    """Return (direction, neighbor_coord) pairs for all four orthogonal neighbors.
+
+    Args:
+        coord: Center grid coordinate.
+
+    Returns:
+        Tuple of (direction, coordinate) pairs in N, E, S, W order.
+    """
     return tuple((direction, step_coord(coord, direction)) for direction in DIRECTIONS)

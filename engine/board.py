@@ -42,7 +42,14 @@ class PlacedTile:
 
 
 def board_map(board: tuple[PlacedTile, ...]) -> dict[Coord, PlacedTile]:
-    """Index placed tiles by their grid coordinate."""
+    """Index placed tiles by their grid coordinate.
+
+    Args:
+        board: Tuple of tiles currently placed on the map.
+
+    Returns:
+        Mapping from Coord to the PlacedTile occupying it.
+    """
     return {tile.coord: tile for tile in board}
 
 
@@ -78,7 +85,18 @@ def can_place_tile(
     *,
     blocked_encounter_coords: frozenset[Coord] = frozenset(),
 ) -> bool:
-    """Return True if tile_def may legally be placed at coord with rotation."""
+    """Return True if tile_def may legally be placed at coord with rotation.
+
+    Args:
+        board: Tuple of tiles currently placed on the map.
+        tile_def: Definition of the tile to place.
+        coord: Target grid coordinate.
+        rotation: Clockwise rotation in degrees (0, 90, 180, or 270).
+        blocked_encounter_coords: Coords that trigger tiles cannot touch orthogonally.
+
+    Returns:
+        True if the placement satisfies occupancy, adjacency, and edge rules.
+    """
     if rotation not in VALID_ROTATIONS:
         return False
     coord_map = board_map(board)
@@ -96,7 +114,14 @@ def can_place_tile(
 
 
 def candidate_coords(board: tuple[PlacedTile, ...]) -> tuple[Coord, ...]:
-    """Return empty coordinates orthogonally adjacent to the board, sorted cleanly."""
+    """Return empty coordinates orthogonally adjacent to the board, sorted cleanly.
+
+    Args:
+        board: Tuple of tiles currently placed on the map.
+
+    Returns:
+        Sorted tuple of unoccupied neighbor coordinates.
+    """
     coord_map = board_map(board)
     candidates = {
         neighbor
@@ -113,7 +138,16 @@ def legal_placements(
     *,
     blocked_encounter_coords: frozenset[Coord] = frozenset(),
 ) -> tuple[tuple[Coord, int], ...]:
-    """Return all legal (coord, rotation) placements for tile_def on board."""
+    """Return all legal (coord, rotation) placements for tile_def on board.
+
+    Args:
+        board: Tuple of tiles currently placed on the map.
+        tile_def: Definition of the tile to place.
+        blocked_encounter_coords: Coords that trigger tiles cannot touch orthogonally.
+
+    Returns:
+        Tuple of valid (Coord, rotation) pairs.
+    """
     return tuple(
         (coord, rotation)
         for coord in candidate_coords(board)
@@ -132,7 +166,15 @@ def legal_home_placements(
     board: tuple[PlacedTile, ...],
     tile_def: TileDef,
 ) -> tuple[tuple[Coord, int], ...]:
-    """Return legal home placements adjacent to River Tiles 1-6 and no other home."""
+    """Return legal home placements adjacent to River Tiles 1-6 and no other home.
+
+    Args:
+        board: Tuple of tiles currently placed on the map.
+        tile_def: Monastery tile definition to place as a player home.
+
+    Returns:
+        Tuple of valid (Coord, rotation) pairs.
+    """
     coord_map = board_map(board)
     home_coords = frozenset(tile.coord for tile in board if tile.home_owner is not None)
     spring_river_coords = frozenset(
@@ -195,7 +237,14 @@ def _candidate_river_rotations(
 
 
 def generate_river(rng: random.Random) -> tuple[PlacedTile, ...]:
-    """Generate a deterministic, non-intersecting 12-tile River (Tiles 1-12)."""
+    """Generate a deterministic, non-intersecting 12-tile River (Tiles 1-12).
+
+    Args:
+        rng: Explicit random number generator for deterministic shuffling/turns.
+
+    Returns:
+        Ordered tuple of 12 PlacedTile objects from spring (1) to lake (12).
+    """
     spring = PlacedTile(
         coord=Coord(0, 0),
         tile_id=RIVER_SPRING_ID,

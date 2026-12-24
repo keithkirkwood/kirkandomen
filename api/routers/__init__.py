@@ -1,1 +1,1 @@
-"""FastAPI router modules for Kirk & Omen."""
+"""FastAPI router modules for the game API."""

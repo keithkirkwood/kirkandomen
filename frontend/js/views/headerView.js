@@ -82,6 +82,19 @@ const renderConfigPanel = (draftConfig, theme, onUpdateDraft, onStartGame) => {
     `;
 };
 
+/**
+ * Render the top header bar and collapsible new-game configuration panel.
+ * @param {object} options - Header view rendering props.
+ * @param {object} options.game - Game store snapshot.
+ * @param {object|null} options.theme - Active theme definition.
+ * @param {object} options.ui - UI state snapshot.
+ * @param {boolean} options.canUndo - Whether the undo stack is non-empty.
+ * @param {function(): void} options.onToggleConfig - Config panel toggle handler.
+ * @param {function(): void} options.onUndo - Undo button handler.
+ * @param {function(object): void} options.onUpdateDraft - Draft config patch handler.
+ * @param {function(): void} options.onStartGame - New-game submission handler.
+ * @returns {object} lit-html template result.
+ */
 export const renderHeaderView = ({
     game,
     theme,
